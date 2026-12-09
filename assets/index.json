@@ -1,1 +1,6 @@
-{ "files": ["rocks.glb"] }
+{
+ "files": [
+  "rocks.glb",
+  "trees.glb"
+ ]
+}
