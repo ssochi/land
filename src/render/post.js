@@ -122,7 +122,7 @@ void main(){
     c += uGlare * (vis / 5.0) * (exp(-r2 * 5.0) * 0.32 + exp(-r2 * 45.0) * 0.45);
   }
   c = shoulder(max(c, 0.0));
-  c = c * (1.0 - 0.09 * uToon) + vec3(0.075, 0.082, 0.09) * uToon;   // toon: lifted, slightly cool blacks, as in BotW's airy frames
+  c = c * (1.0 - 0.03 * uToon) + vec3(0.022, 0.026, 0.032) * uToon;   // toon: lifted, slightly cool blacks, as in BotW's airy frames
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(vec3(l), c, 0.97 + 0.1 * uToon);   // toon: a touch more colour, so the lifted blacks do not wash it out
   c = mix(c * vec3(0.93, 0.98, 1.07), c, smoothstep(0.05, 0.5, l));

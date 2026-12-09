@@ -44,8 +44,8 @@ defineScene((m) => {
   m.grass({ center: [0, -8], radius: 175 });
 
   // ── 环境：接近正午的阳光，空气通透、偏青（对着王国之泪的哈特诺村截图取的色） ──
-  m.env({ time: 0.62, wind: 0.3, fogDensity: 0.0034, haze: '#cfe2e0', hazeFar: 0.5, clouds: 0.5, snowLine: 330, rock: '#d2cfc4',
-    grass: { root: '#47693a', mid: '#6c9750', tipA: '#bccf8c', tipB: '#98bf6e' } });   // TotK's Hateno: cooler, greener lawns
+  m.env({ time: 0.62, wind: 0.3, fogDensity: 0.0013, haze: '#cfe2ea', hazeFar: 0.5, clouds: 0.45, snowLine: 330, rock: '#d2cfc4',
+    grass: { root: '#4a6b30', mid: '#7fa24e', tipA: '#d3dd8c', tipB: '#b3cf6e' } });   // TotK's Hateno: cooler, greener lawns
 
   // ── 镜头：从生成结果里取位置 ──
   const road = v.roads[0].points, hs = v.houses, h0 = hs[0], h1 = hs[Math.min(2, hs.length - 1)];

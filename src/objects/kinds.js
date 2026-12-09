@@ -17,6 +17,7 @@ import { makeRock } from './rocks.js';
 import { makeWall, makePillar, makeArch, makeTower } from './structures.js';
 import { makeFern, makeBroadleaf, makeReed } from './undergrowth.js';
 import { makeHouse } from './buildings.js';
+import { assetGeo } from './assets.js';
 import { makeFence, makeStoneWall, makeYardWall, makeArchGate, makeWell, makeLantern, makeBarrel, makeCrate, makeHaybale, makeWoodpile, makeCart, makeSignpost, makeStall, makeWindmill, makeCabbage, makeWheat } from './village-props.js';
 
 const house = style => (s, l, p) => makeHouse(s, l, Object.assign({ style }, p));
@@ -96,6 +97,9 @@ export const lodLevels = kind => (KINDS[kind].lod || []).length + 1;
 // geometry is built on first use and kept across rebuilds
 const geoCache = {};
 export function kindGeo(kind, v, lod = 0) {
+  // a model made in Blender (assets/*.glb, src/objects/assets.js) stands in for the kind's generator when loaded
+  const made = v < 1000 ? assetGeo(kind, v, Math.min(lod, lodLevels(kind) - 1)) : null;
+  if (made) return made;
   const key = kind + '|' + v + '|' + lod;
   if (!geoCache[key]) {
     const K = KINDS[kind], params = v >= 1000 ? CUSTOM[v - 1000] : undefined;

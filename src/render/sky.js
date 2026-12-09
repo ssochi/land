@@ -17,13 +17,15 @@ void main(){
     // scattered fair-weather cumulus: billowy base shape plus detail, lit on the side facing the sun
     vec2 uv = d.xz / (e + 0.09) * 1.5 + vec2(uTime * 0.02, uTime * 0.006);
     float detail = fbm5(uv * 2.1 + 4.0);
-    float raw = fbm5(uv * 0.5) * 0.72 + detail * 0.28;
+    // big billowing masses with clear sky between them (BotW's skies: heaped white cumulus on clean blue), their
+    // edges soft and broken up by the detail octaves
+    float raw = fbm5(uv * 0.33) * 0.8 + detail * 0.2;
     float th = mix(0.66, 0.44, uCloudCover);
-    cov = smoothstep(th, th + 0.07, raw) * smoothstep(0.015, 0.14, e);
-    float toward = fbm5((uv + uSunDir.xz * 0.35) * 0.5) * 0.72 + detail * 0.28;
+    cov = smoothstep(th, th + 0.16, raw) * smoothstep(0.015, 0.14, e);
+    float toward = fbm5((uv + uSunDir.xz * 0.35) * 0.33) * 0.8 + detail * 0.2;
     float lit = smoothstep(0.2, 0.8, clamp(0.6 + (raw - toward) * 6.0, 0.0, 1.0));
-    vec3 shade = mix(mix(uZenith, uFogColor, 0.6) * 0.86 + 0.1, uFogColor, smoothstep(0.25, 0.0, e) * 0.5);
-    vec3 cc = mix(shade, mix(vec3(1.0), uSunColor, 0.3) * 0.98, lit);
+    vec3 shade = mix(mix(uZenith, uFogColor, 0.72) * 0.9 + 0.1, uFogColor, smoothstep(0.25, 0.0, e) * 0.5);
+    vec3 cc = mix(shade, mix(vec3(1.0), uSunColor / max(max(uSunColor.r, uSunColor.g), uSunColor.b), 0.25), lit);
     cc += uSunColor * pow(sd, 8.0) * 0.5 * (1.0 - smoothstep(th, th + 0.25, raw));
     // after sunset the clouds lose their sunlit side and sink to a slightly darker shade of the sky behind
     // them, with a faint warm rim toward where the sun went down

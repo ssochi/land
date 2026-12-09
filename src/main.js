@@ -7,6 +7,7 @@ import { isSmall } from './platform.js';
 import { createEditor } from './app/editor.js';
 import { installAgentAPI } from './app/agent-api.js';
 import { createMaps } from './app/maps.js';
+import { loadAssets } from './app/assets.js';
 import { $, hideLoading } from './app/ui.js';
 
 const fallbackScene = m => { m.name('空白原野'); m.terrain.noise({ amp: 10, scale: 0.01 }); m.grass({ center: [0, 0], radius: 60 }); m.camera('hero', { at: [0, 30], eye: 3, look: [0, -40], lookEye: 3 }); };
@@ -19,6 +20,7 @@ async function boot() {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isSmall ? 1.5 : 1.75));
   renderer.setSize(innerWidth, innerHeight, false);
 
+  await loadAssets();   // Blender-made models, before anything is built
   const editor = createEditor(renderer, canvas);
   installAgentAPI(editor, canvas);
   editor.start();

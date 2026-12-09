@@ -58,7 +58,11 @@ let html = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
 html = replaceOnce(html, '<link rel="stylesheet" href="src/styles/main.css">', `<style>\n${css}</style>`);
 html = replaceOnce(html, /<!-- dev only:[^\n]*-->\n<script type="importmap">[\s\S]*?<\/script>\n/, '');
 html = replaceOnce(html, '<script src="maps.js"></script>', scenes);
-html = replaceOnce(html, '<script type="module" src="src/main.js"></script>', `<script>${inlineScript(engine, 'engine bundle')}</script>`);
+// Blender-made models (assets/index.json lists the .glb packs) travel in the page as base64
+const assetIndex = resolve(ROOT, 'assets/index.json');
+const packs = existsSync(assetIndex) ? JSON.parse(readFileSync(assetIndex, 'utf8')).files || [] : [];
+const assets = `<script>window.__assets = {${packs.map(f => `${JSON.stringify(f)}:"${readFileSync(resolve(ROOT, 'assets', f)).toString('base64')}"`).join(',')}};</script>\n`;
+html = replaceOnce(html, '<script type="module" src="src/main.js"></script>', `${assets}<script>${inlineScript(engine, 'engine bundle')}</script>`);
 
 const out = resolve(ROOT, opt.out);
 mkdirSync(dirname(out), { recursive: true });
