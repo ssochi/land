@@ -15,5 +15,11 @@ void grassTone(vec2 xz, out vec3 midc, out vec3 tip) {
   float med = fbm(xz * 0.05 + 31.0), dry = smoothstep(0.54, 0.68, med), lush = smoothstep(0.47, 0.33, med);
   midc = mix(midc, midc * vec3(1.14, 1.05, 0.7), dry * 0.6); tip = mix(tip, tip * vec3(1.08, 1.02, 0.72), dry * 0.6);
   midc = mix(midc, midc * vec3(0.76, 0.9, 0.86), lush * 0.6); tip = mix(tip, tip * vec3(0.8, 0.92, 0.88), lush * 0.5);
+  // under a low orange sun a meadow still reads green (refs/ruins.png): the more coloured the sunlight, the more of
+  // its tint is taken back out of the grass
+  float warm = (max(uSunColor.r, max(uSunColor.g, uSunColor.b)) - min(uSunColor.r, min(uSunColor.g, uSunColor.b))) / max(uSunColor.r, 0.05);
+  vec3 keep = mix(vec3(1.0), vec3(dot(uSunColor, vec3(0.333))) / max(uSunColor, vec3(0.05)), 0.45 * smoothstep(0.2, 0.5, warm));
+  keep.b = min(keep.b, 1.08);                     // the red goes down; blue is not pushed up, or shaded grass turns teal
+  midc *= keep; tip *= keep;
 }
 `;

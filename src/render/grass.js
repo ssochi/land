@@ -95,7 +95,7 @@ void main(){
   lit += col * uSkyAmb * 0.35 * (1.0 - gShadow) * (0.4 + 0.6 * vT);   // thin blades in shadow still pass skylight
   vec3 V = normalize(vWP - cameraPosition);
   // backlit blades glow: light through the leaf, strongest toward the tips and when looking into the sun
-  lit += uSunColor * mix(tip, vec3(0.75, 0.9, 0.35), 0.35) * pow(max(dot(V, uSunDir), 0.0), 1.6) * vT * (0.5 + 0.6 * (1.0 - uSunDir.y)) * gShadow;
+  lit += mix(uSunColor, vec3(dot(uSunColor, vec3(0.333))), 0.5) * mix(tip, vec3(0.75, 0.9, 0.35), 0.35) * pow(max(dot(V, uSunDir), 0.0), 1.6) * vT * (0.5 + 0.4 * (1.0 - uSunDir.y)) * gShadow;
   lit += vec3(0.21, 0.23, 0.12) * vGust * smoothstep(0.45, 1.0, vT) * gShadow;
   gl_FragColor = vec4(applyFog(lit, vWP), 0.5);   // alpha 0.5 marks grass: the outline pass (post.js) skips it
 }`, {

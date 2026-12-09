@@ -5,7 +5,7 @@
 #   flower.poppy      a bowl of five broad red petals with a dark eye (the cup of "TotK Sundelion Model 2", in red)
 #   flower.lupine     a spire of purple florets in whorls over hand-shaped leaves (the stacked head of "BotW Armoranth")
 #   flower.buttercup  "BotW Hyrule Herb Model": a few stems of different heights, a yellow cup on each
-#   flower.umbel      rays carrying flat white heads, feathery leaves
+#   flower.umbel      refs/ruins.png (BotW's opening meadow): lumpy heads of five-petalled white florets on dark forking stems, broad lobed leaves
 #   fern              arching fronds with saw-tooth leaflets, a fiddlehead or two uncurling in the middle
 #   plant.broadleaf   "BotW Fortified Pumpkin Model"'s leaves: a rosette of big heart-shaped blades, pale midribs
 #   reed              tall folded blades and cattail heads
@@ -253,40 +253,60 @@ def buttercup(seed, i, lod):
 
 
 def umbel(seed, i, lod):
+    """the white flowers of BotW's opening meadow (refs/ruins.png): knee-high plants on dark forking stems, each stem
+    ending in a lumpy head of a dozen five-petalled white florets, broad three-lobed leaves below"""
     P = Plant(seed)
     R = P.R
-    H = R.uniform(0.55, 0.8)
+    H = R.uniform(0.5, 0.82)
     la = R.uniform(0, TAU)
-    pts = P.stem((0, 0, 0), out(la) * R.uniform(0.02, 0.07), H, 0.012, 0.007, ST0, ST1, segs=5)
-    w0, w1 = srgb('#cfd6b4'), srgb('#f6f6ea')
+    st0, st1 = srgb('#4d5a2a'), srgb('#6f8a3c')
+    pts = P.stem((0, 0, 0), out(la) * R.uniform(0.03, 0.12), H, 0.009, 0.006, st0, st1, sides=4, segs=4, bow=0.03)
+    heart, notch, white, under = srgb('#a9bd90'), srgb('#dfe8d2'), srgb('#ffffff'), srgb('#cfdac2')
 
-    def head(p, scale):
-        n = 6 if scale > 0.8 else 5
+    def floret(c, n, r, tone=None):
+        """a flat five-petalled flower facing n: round petals with shallow notches between them, a green heart"""
+        n = Vector(n).normalized()
+        u = n.cross(Z if abs(n.z) < 0.9 else Vector((1, 0, 0))).normalized()
+        w = n.cross(u)
+        a0 = R.uniform(0, TAU)
+        tip = tone or white
+        mid = P.v(Vector(c) + n * r * 0.15, heart)
+        rim = []
+        for k in range(10):
+            a = a0 + k * TAU / 10
+            rr = r if k % 2 == 0 else r * 0.74
+            rim.append(P.v(Vector(c) + (u * math.cos(a) + w * math.sin(a)) * rr - n * (r * 0.12 if k % 2 == 0 else 0), tip if k % 2 == 0 else mixc(notch, tip, 0.3)))
+        for k in range(10):
+            P.faces.append((mid, rim[k], rim[(k + 1) % 10]))
+
+    def head(p, r, n):
+        """florets crowded over a ball of radius r: one on top, a ring leaning outward, a ring facing sideways under it"""
+        p = Vector(p)
+        fr = r * 0.36
+        floret(p + Z * r * 0.45, Z, fr)
         b0 = R.uniform(0, TAU)
-        for k in range(n + 1):
-            a = b0 + k * TAU / n
-            e = Vector(p) + (out(a) * 0.085 * scale + Z * 0.075 * scale if k < n else Z * 0.095 * scale)
-            P.tube([Vector(p), e], [0.004, 0.003], 3, ST0, ST1, tip=False)
-            P.bulb(e + Z * 0.008, 0.042 * scale, 0.014 * scale, w0, w1, sides=6, rings=2)
-    head(pts[-1], 1.0)
-    if i != 0:                                                    # a second, smaller head on a side branch
-        a = la + 2.5
-        b = pts[3] + out(a) * 0.1 + Z * 0.12
-        P.tube([pts[3], pts[3] + out(a) * 0.05 + Z * 0.08, b], [0.006, 0.005, 0.004], 4, ST0, ST1, tip=False)
-        head(b, 0.7)
-    for k in range(3):                                           # feathery leaves: leaflets in pairs along a stalk
-        a = la + 2.1 * k + R.uniform(-0.3, 0.3)
-        e0 = R.uniform(0.6, 0.9)
-        base = pts[k % 2]
-        for j in range(4):
-            p = base + (out(a) * math.cos(e0 - 0.2 * j) + Z * math.sin(e0 - 0.2 * j)) * 0.055 * (j + 0.6)
-            L = 0.075 * (1 - 0.15 * j)
-            if j == 3:
-                P.blade(p, out(a), e0 - 0.6, 0.6, L * 1.2, 0.03, G0, G1, a=0.6, b=0.8, segs=2)
-            else:
-                P.blade(p, out(a + 1.1), 0.3, 0.6, L, 0.026, G0, G1, a=0.6, b=0.8, segs=2)
-                P.blade(p, out(a - 1.1), 0.3, 0.6, L, 0.026, G0, G1, a=0.6, b=0.8, segs=2)
-        P.tube([base, base + (out(a) * math.cos(e0) + Z * math.sin(e0)) * 0.1, base + (out(a) * math.cos(e0 - 0.5) + Z * math.sin(e0 - 0.5)) * 0.2], 0.004, 3, ST0, ST1, tip=False)
+        for k in range(n):
+            a = b0 + k * TAU / n + R.uniform(-0.2, 0.2)
+            floret(p + out(a) * r * R.uniform(0.55, 0.7) + Z * r * R.uniform(0.2, 0.4), out(a) * 1.0 + Z, fr * R.uniform(0.85, 1.1))
+        m = n + 3
+        for k in range(m):
+            a = b0 + (k + 0.5) * TAU / m + R.uniform(-0.25, 0.25)
+            floret(p + out(a) * r * R.uniform(0.92, 1.05) + Z * r * R.uniform(-0.38, -0.1), out(a) + Z * 0.2, fr * R.uniform(0.8, 1.05), mixc(white, under, R.uniform(0.2, 0.8)))
+
+    head(pts[-1], R.uniform(0.05, 0.065), 6)
+    for k in range(1 + (i != 0)):                               # side stems, each with a smaller head
+        a = la + 2.3 + k * 2.6 + R.uniform(-0.3, 0.3)
+        b0 = pts[2 + k]
+        e = b0 + out(a) * R.uniform(0.1, 0.18) + Z * R.uniform(0.12, 0.22)
+        P.tube([b0, (b0 + e) / 2 + out(a) * 0.025, e], [0.006, 0.005, 0.004], 3, st0, st1, tip=False)
+        head(e, R.uniform(0.036, 0.048), 5)
+    l0, l1 = srgb('#3f7a2c'), srgb('#74ad42')
+    for k in range(3):                                          # broad leaves of three lobes, held out on the lower stem
+        a = la + 2.1 * k + R.uniform(-0.4, 0.4)
+        p = pts[1 + k % 2]
+        L = R.uniform(0.12, 0.17)
+        for da, s in ((0, 1.0), (0.75, 0.72), (-0.75, 0.72)):
+            P.blade(p, out(a + da), R.uniform(0.25, 0.6), R.uniform(0.5, 0.9), L * s, L * s * 0.62, l0, l1, a=0.5, b=0.8, fold=0.18, segs=2)
     return P.finish(f'flower.umbel.{i}.lod{lod}')
 
 

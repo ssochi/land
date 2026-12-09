@@ -48,7 +48,7 @@ void main(){
   vWP = w.xyz; vN = normalize(mat3(m) * nrm); vC = aColor;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`, `
-uniform float uSharp; uniform float uTrans; uniform sampler2D uLeaf; uniform float uA2C; uniform sampler2D uRockA, uRockN; uniform vec3 uRockTint;
+uniform float uSharp; uniform float uTrans; uniform float uThin; uniform sampler2D uLeaf; uniform float uA2C; uniform sampler2D uRockA, uRockN; uniform vec3 uRockTint;
 uniform sampler2D uBldA, uBldN;
 ${AT}
 // one building material from the atlas: tile with fract(), but take the filter footprint from the continuous
@@ -205,14 +205,18 @@ void main(){
     vec3 leaf = mix(vec3(0.16, 0.28, 0.11), vec3(0.42, 0.56, 0.2), lf.r * mix(0.5, 1.0, detail));
     alb = mix(alb, leaf, ivy);
   }
+  // petals are thin and pale: they pass the light, so a flower seen against the sun is as white as one facing it
+  float petal = uThin * smoothstep(0.5, 0.8, dot(alb, vec3(0.299, 0.587, 0.114)));
+  if (petal > 0.0) N = normalize(mix(N, uSunDir + vec3(0.0, 0.5, 0.0), petal));
   vec3 c = lighting(alb, N, vSP, uSharp);
+  if (petal > 0.0) c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))) * vec3(0.98, 1.0, 0.97), petal * 0.7);   // and stays white under an orange sun
   // a crown is porous and its leaves translucent, but the shadow map sees every leaf card as opaque, so a crown
   // would shade itself black inside: in shadow, foliage still gets part of the sun (more on the side facing it),
   // as grass blades still pass skylight
   if (foliage) c += alb * uSunColor * (1.0 - gShadow) * 0.4 * (0.35 + 0.65 * clamp(dot(N, uSunDir) * 0.5 + 0.5, 0.0, 1.0));
   vec3 V = normalize(vWP - cameraPosition);
   float back = pow(max(dot(V, uSunDir), 0.0), 3.0);
-  c += uSunColor * mix(alb, vec3(0.72, 0.86, 0.3), card ? 0.35 : 0.0) * back * (uTrans + (card ? 0.45 : 0.0)) * gShadow;   // leaves glow when backlit
+  c += uSunColor * mix(alb, vec3(0.72, 0.86, 0.3), card ? 0.35 : 0.0) * back * (uTrans + (card ? 0.45 : 0.0)) * gShadow * (1.0 - petal);   // leaves glow when backlit
   // rim light; toon makes it a crisp band along the lit side of the silhouette (the BotW contour glow)
   float fr = 1.0 - max(dot(N, -V), 0.0);
   float rim = mix(pow(fr, 3.0), smoothstep(0.62, 0.72, fr) * 0.55, uToon) * max(dot(N, uSunDir) + 0.3, 0.0);
@@ -228,13 +232,13 @@ void main(){
     c = mix(c, vC * vec3(1.0, 0.72, 0.4) * (1.6 + 0.3 * sin(uTime * 2.3 + vSP.x * 3.1)), max(uNight, glow > 1.5 ? 0.55 : 0.0));
   }
   gl_FragColor = vec4(applyFog(c, vWP), alpha);
-}`, { uSwayAmp: { value: o.amp }, uSwayFreq: { value: o.freq }, uSharp: { value: o.sharp }, uTrans: { value: o.trans }, uLeaf: { value: LEAF_TEX }, uA2C: A2C, uRockA: ROCK_A, uRockN: ROCK_N, uRockTint: ROCK_TINT, uBldA: BLD_A, uBldN: BLD_N },
+}`, { uSwayAmp: { value: o.amp }, uSwayFreq: { value: o.freq }, uSharp: { value: o.sharp }, uTrans: { value: o.trans }, uThin: { value: o.thin || 0 }, uLeaf: { value: LEAF_TEX }, uA2C: A2C, uRockA: ROCK_A, uRockN: ROCK_N, uRockTint: ROCK_TINT, uBldA: BLD_A, uBldN: BLD_N },
   { side: o.double ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: !!o.double, extensions: { derivatives: true, shaderTextureLOD: true } });
 
 // keyed by KINDS[kind].mat
 const MATS = {
   tree: propMat({ amp: 1, freq: 1.3, sharp: 0.5, trans: 0.3, double: true }),
-  flower: propMat({ amp: 1, freq: 2.4, sharp: 0.3, trans: 0.5, double: true }),
+  flower: propMat({ amp: 1, freq: 2.4, sharp: 0.3, trans: 0.5, thin: 0.7, double: true }),
   rock: propMat({ amp: 0, freq: 0, sharp: 0.75, trans: 0 }),
   building: propMat({ amp: 0, freq: 0, sharp: 0.55, trans: 0 })
 };

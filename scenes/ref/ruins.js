@@ -12,20 +12,23 @@ defineScene((m) => {
   t.plateau(-420, -760, { radius: 140, height: 120, cliff: 25, ledges: 2, warp: 40, seed: 4 });
   t.plateau(-150, -880, { radius: 110, height: 150, cliff: 25, ledges: 2, warp: 40, seed: 5 });
 
-  // 残墙、石柱、残拱
-  m.place('ruin.wall', 24, -30, { rotation: 0.1, variant: 0, scale: 1.6 });
-  m.place('ruin.wall', 40, -24, { rotation: -0.5, variant: 1, scale: 1.8 });
-  m.place('ruin.wall', 10, -36, { rotation: 0.05, variant: 2, scale: 1.5 });
-  [[16, -26], [30, -21], [3, -24], [44, -34]].forEach(([x, z], i) => m.place('ruin.pillar', x, z, { scale: 1.5 + (i % 2) * 0.4, variant: i % 3 }));
-  m.place('ruin.arch', 35, -40, { rotation: 0.2, scale: 1.6 });
-  m.place('ruin.pillar', -22, -18, { scale: 1.8, variant: 1 });
+  // 残墙、石柱、残拱：离镜头 18–28m，占满画面右半边（原作里墙顶到画面上沿）
+  m.place('ruin.wall', 15, -20, { rotation: 0.12, variant: 1, scale: 2.0 });
+  m.place('ruin.wall', 8, -25, { rotation: -0.05, variant: 0, scale: 1.7 });
+  m.place('ruin.wall', 24, -14, { rotation: -0.7, variant: 2, scale: 2.0 });
+  m.place('ruin.pillar', 4.5, -19, { scale: 2.0, variant: 1 });
+  m.place('ruin.pillar', 9, -15, { scale: 1.6, variant: 2 });
+  m.place('ruin.pillar', 22, -22, { scale: 2.3, variant: 0 });
+  m.place('ruin.arch', 20, -32, { rotation: 0.2, scale: 2.0 });
+  m.place('ruin.pillar', -14, -12, { scale: 2.4, variant: 2, rotation: 2.4 });                              // 左边靠近镜头的残柱
+  m.place('ruin.wall', -20, -34, { rotation: 0.5, variant: 0, scale: 1.5 });
 
-  m.place('tree.big', -12, -26, { scale: 1.1, variant: 1, rotation: 1.2 });                // 逆光大树
-  m.scatter('flower.umbel', { count: 2600, area: m.circle(0, -10, 28), rules: { noise: { scale: 0.08, threshold: 0.38, seed: 2 } }, seed: 6 });
-  m.scatter('flower.umbel', { count: 1400, area: m.circle(3, 2, 7), seed: 8 });                              // 镜头前密集的一片
+  m.place('tree.big', -7.5, -33, { scale: 0.9, variant: 1, rotation: 1.2 });              // 逆光大树：影子落在中景，不盖住镜头前的花
+  m.scatter('flower.umbel', { count: 1100, area: m.circle(0, -10, 28), rules: { noise: { scale: 0.11, threshold: 0.5, seed: 2 } }, seed: 6 });
+  m.scatter('flower.umbel', { count: 300, area: m.circle(3, 0, 8), rules: { noise: { scale: 0.3, threshold: 0.42, seed: 5 } }, seed: 8 });                               // 镜头前的一片
   m.scatter('plant.broadleaf', { count: 40, area: m.circle(0, -4, 10), seed: 7 });
 
-  m.grass({ center: [0, -20], radius: 170, height: 1.3 });
-  m.env({ time: 0.9, wind: 0.3, fogDensity: 0.003, haze: '#e8c99c', hazeFar: 0.55, clouds: 0.25, snowLine: 400, glare: 1.2 });
+  m.grass({ center: [0, -20], radius: 170, height: 1.0 });
+  m.env({ time: 0.9, sunTurn: -55, wind: 0.3, fogDensity: 0.0018, haze: '#e8d3a6', hazeFar: 0.45, clouds: 0.45, snowLine: 400, glare: 0.9 });
   m.camera('ref', { label: '对照机位', at: [2, 6], eye: 1.1, look: [6, -30], lookEye: 2.5, fov: 52 });
 });
