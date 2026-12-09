@@ -118,7 +118,7 @@ void main(){
         float aw = max(0.015, fwidth(hb)), d = hb - edge - (ra.a - 0.45) * 0.3;
         float patchN = vnoise(wq * vec2(0.9, 1.3) + 11.0) + 0.15 * vnoise(wq * 4.0 + 2.0) + (ra.a - 0.45) * 0.12;
         float bare = max(1.0 - smoothstep(-aw, aw, d), smoothstep(0.85, 0.87, patchN) * (1.0 - smoothstep(0.9, 2.1, hb)));
-        ta.rgb *= (0.93 + 0.12 * tone) * mix(0.84, 1.0, smoothstep(0.0, 1.2, hb + (tone - 0.5) * 0.8));
+        ta.rgb *= (1.0 + 0.12 * tone) * mix(0.86, 1.0, smoothstep(0.0, 1.2, hb + (tone - 0.5) * 0.8));
         // weathering, kept faint (TotK's Hateno walls read clean: warm white with soft tone, no dirty blotches): patches of older, warmer plaster with a darker
         // rim where the newer coat ends, lighter freshly limed patches, earth splashed up the foot along a ragged
         // line, and rain streaks running down from the eaves and from under each window sill (aSway: 1 + metres

@@ -68,7 +68,7 @@ void main(){
   float cavS; vec3 Ns = triNormal(uSwardN, vWP, N, vec3(0.0, 1.0, 0.0), 1.0 / 1.7, 0.6, cavS);
   N = normalize(mix(N, Ns, (1.0 - slope) * tuftK * swK));
   // worn track: packed earth with grit, a ragged grassy edge and a slightly lighter centre
-  float worn = smoothstep(0.3, 0.7, vPath + (vnoise(vWP.xz * 0.9) - 0.5) * 0.45);
+  float worn = smoothstep(0.34, 0.66, vPath + (vnoise(vWP.xz * 0.9) - 0.5) * 0.4 + (vnoise(vWP.xz * 0.23 + 4.0) - 0.5) * 0.5);   // ragged: grass reaches into a track, bare patches spill out of it
   vec3 dirt = texture2D(uDirtA, vWP.xz / 3.2).rgb * (0.92 + 0.16 * vnoise(vWP.xz * 0.35)) * mix(1.0, 1.08, smoothstep(0.7, 1.0, vPath));
   float cavD; vec3 Nd = triNormal(uDirtN, vWP, N, vec3(0.0, 1.0, 0.0), 1.0 / 3.2, 0.45, cavD);   // soft relief: a trodden track, not crazed mud
   dirt *= mix(0.86, 1.0, cavD);

@@ -81,6 +81,11 @@ test('every pack in assets/index.json loads: known kinds, enough LOD levels, san
   const index = JSON.parse(readFileSync(ASSETS + 'index.json', 'utf8'));
   assert.ok(index.files.length > 0);
   for (const f of index.files) { assert.ok(existsSync(ASSETS + f), `${f} is listed but missing`); registerGLB(readFileSync(ASSETS + f).buffer.slice(0)); }
+  // one uv set per mesh: a part whose uvs slipped into a second set (Blender joins uv layers by name) would be
+  // drawn without its texture — the engine reads TEXCOORD_0 only
+  for (const f of index.files) for (const m of parseGLB(readFileSync(ASSETS + f).buffer.slice(0))) for (const p of m.primitives) {
+    assert.ok(!p.attributes.TEXCOORD_1, `${f} ${m.name} (${p.material.name}): a second uv set`);
+  }
   for (const kind of assetKinds()) {
     assert.ok(KINDS[kind], `${kind}: asset for a kind the model library does not have`);
     assert.ok(assetLevels(kind) >= lodLevels(kind), `${kind}: ${assetLevels(kind)} LOD levels stored, ${lodLevels(kind)} needed`);

@@ -10,5 +10,10 @@ void grassTone(vec2 xz, out vec3 midc, out vec3 tip) {
   tip = mix(tip, vec3(0.88, 0.8, 0.44), smoothstep(0.55, 0.72, big) * 0.5);       // sun-bleached drifts
   tip = mix(tip, vec3(0.55, 0.7, 0.4), smoothstep(0.45, 0.28, big) * 0.45);        // lusher hollows
   midc = mix(uMid * (0.86 + 0.28 * pn2), vec3(0.32, 0.5, 0.3), smoothstep(0.45, 0.28, big) * 0.55);
+  // a lawn is never one green (TotK's Hateno: soft shapes some tens of metres across): sun-dried patches lean
+  // yellow, lush ones a deeper, cooler green
+  float med = fbm(xz * 0.05 + 31.0), dry = smoothstep(0.54, 0.68, med), lush = smoothstep(0.47, 0.33, med);
+  midc = mix(midc, midc * vec3(1.14, 1.05, 0.7), dry * 0.6); tip = mix(tip, tip * vec3(1.08, 1.02, 0.72), dry * 0.6);
+  midc = mix(midc, midc * vec3(0.76, 0.9, 0.86), lush * 0.6); tip = mix(tip, tip * vec3(0.8, 0.92, 0.88), lush * 0.5);
 }
 `;

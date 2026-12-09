@@ -91,6 +91,14 @@ def duplicate(ob, name):
 
 
 def join(objs, name):
+    # one uv layer per part, all under one name: joined layers are matched by name, and a part whose layer is called
+    # something else (bmesh's is 'Float2', mesh.uv_layers.new's 'UVMap') would land in a second set the engine never reads
+    for o in objs:
+        uvs = o.data.uv_layers
+        while len(uvs) > 1:
+            uvs.remove(uvs[-1])
+        if len(uvs):
+            uvs[0].name = 'UVMap'
     select(objs[0])
     for o in objs:
         o.select_set(True)

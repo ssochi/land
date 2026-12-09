@@ -29,7 +29,7 @@ from lib import Kit, bm_box, bm_cyl, bm_lathe, at, along, srgb
 
 WASH = [srgb(c) for c in ('#efe3cc', '#f3e9d8', '#e9dcc2', '#f0e6cf')]
 TIMBER, TIMBER_L, FRAME, SHUT = srgb('#5c4838'), srgb('#9c8468'), srgb('#c9bda6'), [srgb(c) for c in ('#8197a2', '#8c9ea8', '#8e9c8c')]
-STONE, QUOIN, IRON, GLOW, WHITE = srgb('#cfc8b6'), srgb('#bdb9ad'), srgb('#34322f'), srgb('#ffd9a0'), (1, 1, 1)
+STONE, QUOIN, IRON, GLOW, WHITE = srgb('#cfc8b6'), srgb('#e0d8c4'), srgb('#34322f'), srgb('#ffd9a0'), (1, 1, 1)
 LEAFC = [srgb(c) for c in ('#234a22', '#3c6e2a', '#6f983a')]
 M = {}
 RZ = lambda a: Matrix.Rotation(a, 4, 'Z')
@@ -156,8 +156,8 @@ class Block:
         # uv: u runs along each wall, v is the height above the foot; shading: darker at the ground and under the eaves
         uv = me.uv_layers.new(name='UVMap')
         for p in me.polygons:
-            p.use_smooth = True
             n = p.normal
+            p.use_smooth = abs(n.z) < 0.3         # upright faces only: the sloping tops under the roof must not bend the gable's normals
             for li in p.loop_indices:
                 co = me.vertices[me.loops[li].vertex_index].co
                 u = (co.x if abs(n.y) > abs(n.x) else co.y) if abs(n.z) < 0.7 else co.x

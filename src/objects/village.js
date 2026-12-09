@@ -161,20 +161,20 @@ export function buildVillage(p, rep) {
   const R = mulberry32(9100 + p.seed * 131), [cx, cz] = p.center, rad = p.radius;
   // 1. roads: given polylines, or a gently bending main street through the centre plus a lane or two
   let roads = [];
-  if (p.roads && p.roads.length) roads = (Array.isArray(p.roads[0][0]) ? p.roads : [p.roads]).map((pts, i) => ({ pts, width: i ? 2.4 : 3.2 }));
+  if (p.roads && p.roads.length) roads = (Array.isArray(p.roads[0][0]) ? p.roads : [p.roads]).map((pts, i) => ({ pts, width: i ? 1.9 : 2.5 }));
   else {
     const a = R() * Math.PI, dx = Math.cos(a), dz = Math.sin(a), L = rad * 1.35, main = [];
     for (let k = -2; k <= 2; k++) { const off = k === 0 ? 0 : (R() - 0.5) * rad * 0.34; main.push([cx + dx * L * k / 2 - dz * off, cz + dz * L * k / 2 + dx * off]); }
-    roads.push({ pts: main, width: 3.2 });
+    roads.push({ pts: main, width: 2.5 });
     const lanes = Math.max(1, Math.round(p.houses / 9));
     for (let l = 0; l < lanes; l++) {
       const t = (l % 2 ? 0.25 : -0.25) * (1 + Math.floor(l / 2) * 0.6) + (R() - 0.5) * 0.12, side = l % 4 < 2 ? 1 : -1;
       const sx = cx + dx * L * t, sz = cz + dz * L * t, len = rad * (0.75 + R() * 0.3), bend = (R() - 0.5) * 0.5;
       const nx = -dz * side, nz = dx * side;
-      roads.push({ pts: [[sx, sz], [sx + (nx + dx * bend) * len * 0.5, sz + (nz + dz * bend) * len * 0.5], [sx + (nx + dx * bend * 1.6) * len, sz + (nz + dz * bend * 1.6) * len]], width: 2.4 });
+      roads.push({ pts: [[sx, sz], [sx + (nx + dx * bend) * len * 0.5, sz + (nz + dz * bend) * len * 0.5], [sx + (nx + dx * bend * 1.6) * len, sz + (nz + dz * bend * 1.6) * len]], width: 1.9 });
     }
   }
-  for (const rd of roads) { carvePath({ path: rd.pts, width: rd.width, flatten: 0.8, wear: 1 }); rd.curve = catmull(rd.pts.map(([x, z]) => V2(x, z)), 1); }
+  for (const rd of roads) { carvePath({ path: rd.pts, width: rd.width, flatten: 0.8, wear: 0.9 }); rd.curve = catmull(rd.pts.map(([x, z]) => V2(x, z)), 1); }
   const roadDist = (x, z) => Math.min(...roads.map(rd => nearestOnPath(rd.curve, x, z).d - rd.width / 2));
   // grass inside the village is grazed and trodden short (a ragged edge out past the last houses)
   {
@@ -188,7 +188,7 @@ export function buildVillage(p, rep) {
   }
   // 2. plaza
   const plaza = p.plaza > 0 ? { x: cx, z: cz, radius: p.plaza } : null;
-  if (plaza) { TERRAIN.flatten({ x: cx, z: cz, radius: p.plaza, height: heightAt(cx, cz), falloff: 6, strength: 0.85, warp: 3, seed: p.seed }); wearDisc(cx, cz, p.plaza, 0.85); }
+  if (plaza) { TERRAIN.flatten({ x: cx, z: cz, radius: p.plaza, height: heightAt(cx, cz), falloff: 6, strength: 0.85, warp: 3, seed: p.seed }); wearDisc(cx, cz, p.plaza * 0.8, 0.62); }   // trodden, not paved: grass shows through in patches
   terrainChanged();
 
   // 3. lots along the roads, doors to the street, nearest the centre first

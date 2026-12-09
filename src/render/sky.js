@@ -21,10 +21,10 @@ void main(){
     // edges soft and broken up by the detail octaves
     float raw = fbm5(uv * 0.33) * 0.8 + detail * 0.2;
     float th = mix(0.66, 0.44, uCloudCover);
-    cov = smoothstep(th, th + 0.16, raw) * smoothstep(0.015, 0.14, e);
+    cov = smoothstep(th, th + 0.16, raw) * smoothstep(0.05, 0.26, e);   // none low on the horizon, where the projection would smear them into streaks
     float toward = fbm5((uv + uSunDir.xz * 0.35) * 0.33) * 0.8 + detail * 0.2;
     float lit = smoothstep(0.2, 0.8, clamp(0.6 + (raw - toward) * 6.0, 0.0, 1.0));
-    vec3 shade = mix(mix(uZenith, uFogColor, 0.72) * 0.9 + 0.1, uFogColor, smoothstep(0.25, 0.0, e) * 0.5);
+    vec3 shade = mix(mix(uZenith, vec3(1.0), 0.62), uFogColor, smoothstep(0.25, 0.0, e) * 0.5);   // the shaded side: pale blue-white, never grey
     vec3 cc = mix(shade, mix(vec3(1.0), uSunColor / max(max(uSunColor.r, uSunColor.g), uSunColor.b), 0.25), lit);
     cc += uSunColor * pow(sd, 8.0) * 0.5 * (1.0 - smoothstep(th, th + 0.25, raw));
     // after sunset the clouds lose their sunlit side and sink to a slightly darker shade of the sky behind

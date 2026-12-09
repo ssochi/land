@@ -80,7 +80,8 @@ vec3 lighting(vec3 alb, vec3 N, vec3 wp, float sharp) {
   float lit = mix(L, smoothstep(0.2, 0.5, L) * 0.82 + L * 0.18, t);
   vec3 ambT = amb * (1.0 + 0.42 * t);
   float lum = dot(alb, vec3(0.299, 0.587, 0.114));
-  vec3 shade = mix(alb, max(mix(vec3(lum), alb, 1.35), 0.0), t * 0.7) * ambT * mix(vec3(1.0), uShadeTint, t);
+  // the hue is deepened less the paler the surface: white plaster shades to a light warm grey, not to khaki
+  vec3 shade = mix(alb, max(mix(vec3(lum), alb, 1.35), 0.0), t * 0.7 * (1.0 - 0.75 * smoothstep(0.3, 0.75, lum))) * ambT * mix(vec3(1.0), uShadeTint, t);
   return mix(shade, alb * (ambT + uSunColor * (1.0 - 0.12 * t)), lit) + alb * pl * uNight;
 }
 // height fog + aerial perspective (distant land collapses into a flat haze-coloured silhouette)
