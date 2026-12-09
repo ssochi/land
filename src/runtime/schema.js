@@ -73,7 +73,8 @@ export const SCHEMA = {
     lanterns: [NUM, 16, '路灯间距，米；0 不要'], props: [NUM, 1, '杂物多少 0–2'], trees: [NUM, 1, '树木多少 0–2'], windmill: [BOOL, true, '在村外高处立风车'],
     lawn: [NUM, 1, '村里的草被踩短、啃短的程度 0–1（0 保持 m.grass 的高度）'],
     landmarks: [NUM, 2, '地标建筑数量 0–2：离广场最近的宅基地盖村长家（方塔）和大旅馆（老虎窗、翼楼），门前围抹灰院墙、开石拱门'], seed: [NUM, 0, ''] } },
-  building:  { phase: 'objects', desc: '按参数盖一栋房屋（门朝 rotation 方向的 +z），默认先把宅基地压平。缺省的参数按 seed 随机。返回房屋尺寸和门口坐标。', params: {
+  building:  { phase: 'objects', desc: '盖一栋房屋（门朝 rotation 方向的 +z），默认先把宅基地压平。只给位置（或 design）时用 Blender 做的设计（0 村长家 · 1 旅馆 · 2 牧场小屋 · 3 店铺小屋 · 4 圆塔小屋 · 5 小屋）；给了尺寸、层数、屋顶等参数时改用按参数生成的房屋。返回房屋尺寸和门口坐标。', params: {
+    design: [NUM, null, 'Blender 设计的编号；缺省按 seed 选一栋小屋'],
     x: [NUM, undefined, ''], z: [NUM, undefined, ''], style: [STR, 'hateno', 'hateno（赭黄灰泥墙、陶瓦顶、高烟囱）| stone | timber | hut'], rotation: [NUM, 0, '弧度，0 = 门朝 +z'],
     front: [STR, null, 'eave（长边朝街）| gable（山墙朝街）'], width: [NUM, null, '正面宽，米'], depth: [NUM, null, '进深，米'], floors: [NUM, null, '1 或 2'],
     roof: [STR, null, 'tile | shingle | thatch'], pitch: [NUM, null, '屋面坡度，度'], chimney: [BOOL, null, '烟囱（哈特诺式多为贴着山墙的高烟囱）'],
@@ -121,7 +122,7 @@ export const SIGS = {
   grass: 'm.grass({ center, radius, density, height, rules })',
   env: 'm.env({ time, wind, windDir, fogDensity, haze, hazeFar, valleyFog, clouds, glare, toon, outline, ao, snowLine, streaks, pollen, rock, grass, water })',
   village: 'm.village({ center, radius, houses, style, gaps, roads, plaza, fields, fences, lanterns, props, trees, windmill, lawn, landmarks, seed })',
-  building: 'm.building(x, z, { style, rotation, front, width, depth, floors, roof, roofShape, pitch, chimney, tower, towerShape, wings, dormers, pergola, deck, lean, sign, ivy, laundry, warp, banner, porch, tint, flatten, seed })',
+  building: 'm.building(x, z, { design, style, rotation, front, width, depth, floors, roof, roofShape, pitch, chimney, tower, towerShape, wings, dormers, pergola, deck, lean, sign, ivy, laundry, warp, banner, porch, tint, flatten, seed })',
   fence: 'm.fence(path, { style, gates })', field: 'm.field({ center, size, rotation, crop, fence, seed })',
   camera: 'm.camera(name, { label, at, eye, look, lookEye, fov } | { label, pos, target, fov })'
 };

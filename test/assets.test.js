@@ -92,7 +92,7 @@ test('every pack in assets/index.json loads: known kinds, enough LOD levels, san
         assert.ok(P.every(Number.isFinite) && g.attributes.aColor.array.every(c => c >= 0 && c <= 1.001), `${kind}.${v} lod${l}: bad positions or colours`);
         for (let i = 0; i < N.length; i += 3) assert.ok(Math.abs(Math.hypot(N[i], N[i + 1], N[i + 2]) - 1) < 0.05, `${kind}.${v} lod${l}: normal ${i / 3} is not unit length`);
         const bb = g.boundingBox;
-        assert.ok(bb.min.y > -1.5 && bb.min.y < 0.05, `${kind}.${v} lod${l}: stands at y ${bb.min.y.toFixed(2)}, expected on or just below 0`);
+        assert.ok(bb.min.y > -3.5 && bb.min.y < 0.05, `${kind}.${v} lod${l}: stands at y ${bb.min.y.toFixed(2)}, expected on or below 0 (a house's base reaches down a slope)`);
       }
     }
   }

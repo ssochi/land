@@ -59,6 +59,7 @@ function toGeometry(mesh) {
   const chunk = (a, n) => (Array.isArray(a) && typeof a[0] === 'number' ? Array.from({ length: Math.floor(a.length / n) }, (_, i) => a.slice(i * n, i * n + n)) : a || []);
   const ex = mesh.extras || {};
   g.userData = Object.assign({ asset: mesh.name }, ex, { colliders: chunk(ex.colliders, 3), lights: chunk(ex.lights, 4), smoke: chunk(ex.smoke, 3) });
+  if (ex.foot) g.userData.foot = chunk(ex.foot, 4);   // a building's footprint rectangles [cx, cz, w, d]
   return g;
 }
 

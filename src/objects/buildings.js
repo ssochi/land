@@ -286,6 +286,7 @@ export function houseParams(seed, p = {}) {
 // the house's parts as rectangles [cx, cz, w, d] in the model frame (+z the street), each grown by m: main body,
 // wings, tower, a tall chimney, a porch. The village keeps its clutter, flowers and other lots off them.
 export function houseFootprints(P, m = 0) {
+  if (P.foot) return P.foot.map(([cx, cz, w, d]) => [cx, cz, w + 2 * m, d + 2 * m]);   // a Blender-made design brings its own (designs.js)
   const gable = P.front === 'gable', L = gable ? P.depth : P.width, D = gable ? P.width : P.depth, hx = L / 2, hz = D / 2, out = [];
   const add = (cx, cz, w, d) => out.push(gable ? [-cz, cx, d + 2 * m, w + 2 * m] : [cx, cz, w + 2 * m, d + 2 * m]);   // roof frame → model frame
   add(0, 0, L, D);

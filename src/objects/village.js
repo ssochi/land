@@ -15,6 +15,7 @@ import { TERRAIN } from '../terrain/index.js';
 import { carvePath, wearDisc } from '../terrain/path.js';
 import { houseParams, houseFootprints } from './buildings.js';
 import { customVariant } from './kinds.js';
+import { houseDesigns } from './designs.js';
 import { placeKind } from './placement.js';
 import { groundAt } from '../terrain/crag.js';
 
@@ -105,6 +106,7 @@ const floorLevel = (x, z, P, r) => {
 // one house from parameters. flatten cuts its shelf first; level.h gives a floor level already cut (the
 // village cuts every lot before building any). Returns its record.
 export function buildHouse(x, z, r, params, seed, flatten = true, level = null) {
+  if (params.design != null && params.foot) return buildDesign(x, z, r, params, flatten, level);
   const P0 = houseParams(seed, params);
   let h = level ? level.h : groundAt(x, z);
   if (!level && flatten) {
@@ -120,6 +122,24 @@ export function buildHouse(x, z, r, params, seed, flatten = true, level = null) 
   const [dx, dz] = toWorld(x, z, r, door[0], door[1] + (P.steps > 0.25 ? Math.ceil((P.steps + 0.55) / 0.2) * 0.34 : 0));
   return { x: +x.toFixed(2), z: +z.toFixed(2), rotation: +r.toFixed(3), style: P.style, front: P.front, width: P.width, depth: P.depth, floors: P.floors, roof: P.roof,
     floor: +h.toFixed(2), door: [+dx.toFixed(2), +dz.toFixed(2)] };
+}
+
+// a Blender-made design (designs.js): the model stands with its floor at the cut level, its stone base reaching down
+// the slope; steps and base are part of the model
+function buildDesign(x, z, r, P, flatten, level) {
+  let h = level ? level.h : groundAt(x, z);
+  if (!level && flatten) { h = floorLevel(x, z, P, r); cutLot(x, z, P, h, r); terrainChanged(); }
+  placeKind('house', x, z, { rotation: r, variant: P.design, y: h });
+  const [dx, dz] = toWorld(x, z, r, P.door[0], P.door[1]);
+  return { x: +x.toFixed(2), z: +z.toFixed(2), rotation: +r.toFixed(3), style: P.style, design: P.design, front: P.front, width: P.width, depth: P.depth, floors: P.floors, roof: P.roof,
+    floor: +h.toFixed(2), door: [+dx.toFixed(2), +dz.toFixed(2)] };
+}
+// which design a lot gets: the landmarks first (the chief's house, the inn), then the cottages in turn, shuffled
+export function pickDesign(designs, R, landmarkIndex = -1) {
+  const marks = designs.filter(d => d.landmark), rest = designs.filter(d => !d.landmark);
+  if (landmarkIndex >= 0 && marks[landmarkIndex]) return marks[landmarkIndex];
+  const pool = rest.length ? rest : designs;
+  return pool[Math.floor(R() * pool.length)];
 }
 
 // landmark buildings, given the lots nearest the plaza (Hateno's chief's house with its square tower, the big
@@ -182,10 +202,12 @@ export function buildVillage(p, rep) {
   });
   cands.sort((a, b) => a.d0 - b.d0);
   const lots = [], houses = [], rejected = { water: 0, slope: 0, space: 0, road: 0 };
+  const designs = houseDesigns();
   for (const cd of cands) {
     if (lots.length >= p.houses) break;
     const seed = p.seed * 1000 + lots.length * 7 + 1, style = pickStyle(p.style, R), mark = lots.filter(L => L.landmark).length < Math.min(p.landmarks, LANDMARKS.length);
-    const P = houseParams(seed, mark ? LANDMARKS[lots.filter(L => L.landmark).length] : { style });
+    // Blender-made designs when the buildings pack is loaded, else generated houses
+    const P = designs.length ? pickDesign(designs, R, mark ? lots.filter(L => L.landmark).length : -1) : houseParams(seed, mark ? LANDMARKS[lots.filter(L => L.landmark).length] : { style });
     // setbacks and angles vary so the street does not read as a row of boxes; lots are sized by each house's
     // real reach (a chimney outside a gable, a tower, a porch); a landmark stands back behind its yard
     const set = roads[cd.ri].width / 2 + 2.2 + R() * 2.6 + (P.porch ? 1.6 : 0) + (mark ? YARD - 1.2 : 0), x = cd.x + cd.nx * (set + P.depth / 2), z = cd.z + cd.nz * (set + P.depth / 2);

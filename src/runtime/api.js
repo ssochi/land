@@ -13,7 +13,8 @@ import { carvePath } from '../terrain/path.js';
 import { KINDS } from '../objects/kinds.js';
 import { opScatter, opPlace } from '../objects/placement.js';
 import { GRASS_OPS } from '../objects/grass.js';
-import { buildVillage, buildHouse, fenceAlong, plantField } from '../objects/village.js';
+import { buildVillage, buildHouse, pickDesign, fenceAlong, plantField } from '../objects/village.js';
+import { houseDesigns } from '../objects/designs.js';
 import { CALL, validate } from './schema.js';
 
 export class SceneError extends Error {}
@@ -105,7 +106,10 @@ export function makeAPI(session) {
     building: (x, z, o = {}) => call('building', Object.assign({ x, z }, o), (p, r) => {
       if (p.flatten) late(r); ensureWater(); world.objectsTouched = true;
       const params = {}; for (const k of ['style', 'front', 'width', 'depth', 'floors', 'roof', 'roofShape', 'pitch', 'chimney', 'tower', 'towerShape', 'wings', 'dormers', 'pergola', 'deck', 'lean', 'sign', 'ivy', 'laundry', 'warp', 'banner', 'porch', 'tint']) if (p[k] != null) params[k] = p[k];
-      const h = buildHouse(p.x, p.z, p.rotation, params, p.seed + 1, p.flatten);
+      // a Blender-made design: the one asked for, or one picked by the seed when no generator-only parameter is given
+      const designs = houseDesigns(), custom = Object.keys(params).some(k => k !== 'style');
+      const D = p.design != null ? designs[((p.design % designs.length) + designs.length) % designs.length] : !custom && designs.length ? pickDesign(designs, mulberry32(p.seed * 7 + 3)) : null;
+      const h = buildHouse(p.x, p.z, p.rotation, D || params, p.seed + 1, p.flatten);
       add(r, `${h.style} · ${h.width}×${h.depth}m · ${h.floors} 层`);
       return h;
     }),

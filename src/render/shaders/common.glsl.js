@@ -78,7 +78,7 @@ vec3 lighting(vec3 alb, vec3 N, vec3 wp, float sharp) {
   // out at night, where the lanterns light the scene.
   float L = diff * gShadow, t = uToon * (1.0 - uNight);
   float lit = mix(L, smoothstep(0.2, 0.5, L) * 0.82 + L * 0.18, t);
-  vec3 ambT = amb * (1.0 + 0.28 * t);
+  vec3 ambT = amb * (1.0 + 0.42 * t);
   float lum = dot(alb, vec3(0.299, 0.587, 0.114));
   vec3 shade = mix(alb, max(mix(vec3(lum), alb, 1.35), 0.0), t * 0.7) * ambT * mix(vec3(1.0), uShadeTint, t);
   return mix(shade, alb * (ambT + uSunColor * (1.0 - 0.12 * t)), lit) + alb * pl * uNight;

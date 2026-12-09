@@ -83,11 +83,11 @@ export function topRejects(stats) {
   return Object.entries(stats).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(', ');
 }
 
-function addInstance(kind, x, z, s, rot, variant, R) {
+function addInstance(kind, x, z, s, rot, variant, R, y = null) {
   const K = KINDS[kind];
   const v = variant != null ? (variant >= 1000 ? variant : variant % K.variants) : Math.floor(R() * K.variants);
   const key = kind + '|' + v;
-  (INST[key] || (INST[key] = [])).push({ x, z, y: groundAt(x, z) - K.sink * s, s, r: rot, tilt: K.tilt });   // on the drawn (craggy) ground
+  (INST[key] || (INST[key] = [])).push({ x, z, y: y != null ? y : groundAt(x, z) - K.sink * s, s, r: rot, tilt: K.tilt });   // on the drawn (craggy) ground, unless a height is given (a house's floor level)
   if (K.colliders) {
     // footprint circles in model space, rotated like the instance (three.js Y rotation)
     const c = Math.cos(rot), sn = Math.sin(rot);
@@ -133,9 +133,9 @@ export function opScatter(p, rep) {
 }
 
 // place one instance without rules (village layout, fences, fields): returns false for an unknown kind
-export function placeKind(kind, x, z, { rotation = 0, scale = 1, variant = null } = {}) {
+export function placeKind(kind, x, z, { rotation = 0, scale = 1, variant = null, y = null } = {}) {
   if (!KINDS[kind]) return false;
-  addInstance(kind, x, z, scale, rotation, variant, mulberry32(Math.round(x * 131 + z * 71)));
+  addInstance(kind, x, z, scale, rotation, variant, mulberry32(Math.round(x * 131 + z * 71)), y);
   return true;
 }
 
