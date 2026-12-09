@@ -324,8 +324,8 @@ def bush(i, seed):
 def pine(i, seed):
     """a conifer after BotW's (ref: refs/faron.png, the two spruces by the mossy boulders): a slender straight trunk,
     bare for its lowest quarter, under tiers of drooping, pointed skirts that shrink to a spire; needle sprays lie on
-    the skirts and stick out past their rims. Levels: every spray · one in three, larger · skirts only · skirts
-    evened out to six points (far forest)."""
+    the skirts and stick out past their rims. Levels: every spray · one in three, larger · skirts only · every
+    other skirt, evened out to six points (far forest)."""
     out = []
     dkA, dkB, tipc, under, bark = (lib.srgb(c) for c in ('#1f3a22', '#35592f', '#7f9d4a', '#243f2a', '#5a4332'))
     for lod in range(4):
@@ -368,6 +368,10 @@ def pine(i, seed):
             off = lean * z0 + Vector((R.uniform(-0.5, 0.5) * Rr * 0.12, R.uniform(-0.5, 0.5) * Rr * 0.12, 0))
             star = [(rot + k / spikes * math.tau + R.uniform(-0.12, 0.12), Rr * R.uniform(0.75, 1.2), drop * R.uniform(0.75, 1.25), R.uniform(0.5, 0.85)) for k in range(spikes)]
             cards = [(R.uniform(0, math.tau), Rr * (0.3 + 0.8 * math.sqrt(R.random())), R.uniform(0.2, 0.5), R.uniform(-0.5, 0.5), R.uniform(-0.5, 0.5), Rr * R.uniform(0.42, 0.62), R.uniform(0.85, 1.05)) for _ in range(spikes * 3)]
+            if lod == 3 and t % 2 and t < tiers - 1:        # the far forest keeps every other skirt, drawn deeper to close the gap
+                continue
+            if lod == 3 and t < tiers - 1:
+                drop *= 1.7
             ns = 6 if lod == 3 else spikes
             T = vert(off + Vector((0, 0, z0)), (0, 0, 1), topc)
             U = vert(off + Vector((0, 0, z0 - drop * 0.55)), (0, 0, 0.15), under) if lod < 2 else -1

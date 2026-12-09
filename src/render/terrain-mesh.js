@@ -203,6 +203,26 @@ function gridGeometry(G, heights, extras) {
   return g;
 }
 
+// The grid as C×C meshes that share the vertex buffers, each with its own index and bounds: the renderer's frustum
+// culling then drops the ground behind and beside the camera (and outside the shadow and reflection cameras), where
+// one mesh would send every triangle of the map down the pipeline in every pass.
+const _bp = new THREE.Vector3();
+function gridMeshes(G, heights, extras, mat, C) {
+  const full = gridGeometry(G, heights, extras), n = G.n, q = n - 1, pos = full.attributes.position.array, out = [];
+  for (let cj = 0; cj < C; cj++) for (let ci = 0; ci < C; ci++) {
+    const i0 = Math.floor(ci * q / C), i1 = Math.floor((ci + 1) * q / C), j0 = Math.floor(cj * q / C), j1 = Math.floor((cj + 1) * q / C);
+    const idx = new Uint32Array((i1 - i0) * (j1 - j0) * 6), box = new THREE.Box3(); let o = 0;
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx[o++] = a; idx[o++] = c; idx[o++] = b; idx[o++] = b; idx[o++] = c; idx[o++] = d; }
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = (j * n + i) * 3; box.expandByPoint(_bp.set(pos[k], pos[k + 1], pos[k + 2])); }
+    const g = new THREE.BufferGeometry();
+    for (const key in full.attributes) g.setAttribute(key, full.attributes[key]);
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    out.push(new THREE.Mesh(g, mat));
+  }
+  return out;
+}
+
 // B: blended ground heights on DETAIL vertices (src/water/water.js currentB)
 export function buildTerrainMeshes(group, B) {
   ensureFlow();
@@ -211,15 +231,12 @@ export function buildTerrainMeshes(group, B) {
   // fold FAR-grid fields into the DETAIL mesh across the seam
   for (let j = 0; j < nD; j++) for (let i = 0; i < nD; i++) { const x = DETAIL.x(i), z = DETAIL.x(j), w = detailW(x, z), k = j * nD + i; dWear[k] = DETAIL.wear[k] + FAR.sample(x, z, FAR.wear) * (1 - w); FOREST_D[k] = Math.max(FOREST_D[k], FAR.sample(x, z, FOREST_F) * (1 - w)); flowAttr[k] = FLOW_D[k] * w + FAR.sample(x, z, FLOW_F) * (1 - w); }
   const relief = scarpField(DETAIL, B, 3.5);
-  const detailMesh = new THREE.Mesh(gridGeometry(DETAIL, B, { aWear: dWear, aShore: shore, aDepth: depth, aCover: COVER, aOcc: OCC, aHide: hide, aForest: FOREST_D, aFlowN: flowAttr, aPath: PATH, aTill: TILL, aTillDir: TILL_DIR, aScarp: relief.scarp, aRise: relief.rise }), terrainMat);
-  detailMesh.layers.enable(SHADOW); detailMesh.layers.enable(REFLECT);
-  group.add(detailMesh);
+  for (const mesh of gridMeshes(DETAIL, B, { aWear: dWear, aShore: shore, aDepth: depth, aCover: COVER, aOcc: OCC, aHide: hide, aForest: FOREST_D, aFlowN: flowAttr, aPath: PATH, aTill: TILL, aTillDir: TILL_DIR, aScarp: relief.scarp, aRise: relief.rise }, terrainMat, 8)) { mesh.layers.enable(SHADOW); mesh.layers.enable(REFLECT); group.add(mesh); }
   // FAR vertices well inside DETAIL are sunk 8m (aHide) so they never poke through
   const nF = FAR.n, fHide = new Float32Array(nF * nF), fShore = new Float32Array(nF * nF).fill(999), fZero = new Float32Array(nF * nF);
   for (let j = 0; j < nF; j++) for (let i = 0; i < nF; i++) {
     const x = FAR.x(i), z = FAR.x(j), din = Math.min(x - DETAIL.min, DETAIL.min + DETAIL.size - x, z - DETAIL.min, DETAIL.min + DETAIL.size - z);
     fHide[j * nF + i] = din > FAR.step * 1.6 ? 1 : 0;
   }
-  const farMesh = new THREE.Mesh(gridGeometry(FAR, FAR.h, { aWear: FAR.wear, aShore: fShore, aDepth: fZero, aCover: fZero, aOcc: fZero, aHide: fHide, aForest: FOREST_F, aFlowN: FLOW_F, aPath: fZero, aTill: fZero, aTillDir: fZero, aScarp: new Float32Array(nF * nF).fill(99), aRise: fZero }), farTerrainMat);
-  farMesh.layers.enable(REFLECT); group.add(farMesh);
+  for (const mesh of gridMeshes(FAR, FAR.h, { aWear: FAR.wear, aShore: fShore, aDepth: fZero, aCover: fZero, aOcc: fZero, aHide: fHide, aForest: FOREST_F, aFlowN: FLOW_F, aPath: fZero, aTill: fZero, aTillDir: fZero, aScarp: new Float32Array(nF * nF).fill(99), aRise: fZero }, farTerrainMat, 4)) { mesh.layers.enable(REFLECT); group.add(mesh); }
 }

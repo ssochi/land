@@ -32,9 +32,9 @@ export const KINDS = {
   'bush':            { make: (s, l) => makeBush(s, l), lod: [60], cull: 260, variants: 3, mat: 'tree', radius: 1.4, canopy: 1.2, occ: 0.3, trunk: 0.9, sink: 0.15 },
   'flower.daisy':    { make: s => makeDaisy(s), cull: 75, variants: 3, mat: 'flower', radius: 0.12, sink: 0.02, small: true },
   'flower.poppy':    { make: s => makePoppy(s), cull: 75, variants: 3, mat: 'flower', radius: 0.14, sink: 0.02, small: true },
-  'flower.lupine':   { make: s => makeLupine(s), cull: 90, variants: 3, mat: 'flower', radius: 0.2, sink: 0.02, small: true },
-  'flower.buttercup':{ make: s => makeButtercup(s), cull: 65, variants: 2, mat: 'flower', radius: 0.1, sink: 0.02, small: true },
-  'flower.umbel':    { make: s => makeUmbel(s), cull: 80, variants: 3, mat: 'flower', radius: 0.22, sink: 0.02, small: true },
+  'flower.lupine':   { make: (s, l) => makeLupine(s, l), lod: [26], cull: 90, variants: 3, mat: 'flower', radius: 0.2, sink: 0.02, small: true },
+  'flower.buttercup':{ make: (s, l) => makeButtercup(s, l), lod: [20], cull: 65, variants: 2, mat: 'flower', radius: 0.1, sink: 0.02, small: true },
+  'flower.umbel':    { make: (s, l) => makeUmbel(s, l), lod: [24], cull: 80, variants: 3, mat: 'flower', radius: 0.22, sink: 0.02, small: true },
   'fern':            { make: s => makeFern(s), cull: 110, variants: 3, mat: 'flower', radius: 0.7, sink: 0.04, small: true },
   'plant.broadleaf': { make: s => makeBroadleaf(s), cull: 100, variants: 3, mat: 'flower', radius: 0.6, sink: 0.03, small: true },
   'reed':            { make: s => makeReed(s), cull: 120, variants: 3, mat: 'flower', radius: 0.5, sink: 0.05, small: true },
@@ -66,7 +66,7 @@ export const KINDS = {
   'stall':           { make: (s, l) => makeStall(s, l), variants: 4, ...PROP, lod: [60], cull: 300, radius: 3 },
   'windmill':        { make: (s, l) => makeWindmill(s, l), variants: 1, ...PROP, lod: [80], radius: 12, canopy: 3, occ: 0.25 },
   'crop.wheat':      { make: (s, l) => makeWheat(s, l), variants: 3, mat: 'flower', lod: [35], cull: 130, radius: 0.35, sink: 0.02, small: true },
-  'crop.cabbage':    { make: s => makeCabbage(s), variants: 2, mat: 'flower', cull: 90, radius: 0.45, sink: 0.02, small: true }
+  'crop.cabbage':    { make: (s, l) => makeCabbage(s, l), variants: 2, mat: 'flower', lod: [28], cull: 90, radius: 0.45, sink: 0.02, small: true }
 };
 
 // shown in the in-page API reference and exposed as mapEditor.kinds

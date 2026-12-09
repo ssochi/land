@@ -206,10 +206,17 @@ def lupine(seed, i, lod):
     R = P.R
     H = R.uniform(0.62, 0.86)
     la = R.uniform(0, TAU)
-    pts = P.stem((0, 0, 0), out(la) * R.uniform(0.02, 0.06), H, 0.013, 0.006, ST0, ST1, segs=6)
+    pts = P.stem((0, 0, 0), out(la) * R.uniform(0.02, 0.06), H, 0.013, 0.006, ST0, ST1, sides=5 if lod == 0 else 3, segs=6 if lod == 0 else 2)
     lean = out(la) * (pts[-1] - pts[0]).xy.length
     at = lambda z: Vector((0, 0, z)) + lean * (z / H) ** 2
     lo, hi, bud = srgb('#5b46c0'), srgb('#a890ee'), srgb('#9aa884')
+    if lod:                                                      # from a distance: the spike as one tapering column, three leaves
+        zs = [0.4, 0.55, 0.78, 1.0]
+        P.tube([at(H * z) for z in zs], [0.03, 0.05, 0.034, 0.012], 5, mixc(lo, (0, 0, 0), 0.12), mixc(hi, bud, 0.3))
+        for k in range(3):
+            a = la + 2.1 * k
+            P.blade((0, 0, 0.16), out(a), 0.35, 0.5, 0.2, 0.12, G0, G1, a=0.6, b=0.8, fold=0.2, segs=2)
+        return P.finish(f'flower.lupine.{i}.lod{lod}')
     tiers = 9
     for j in range(tiers):                                       # whorls of florets, smaller toward the tip
         t = j / (tiers - 1)
@@ -237,9 +244,14 @@ def buttercup(seed, i, lod):
     for s in range(3 + (i == 2)):
         a = a0 + s * 2.2 + R.uniform(-0.3, 0.3)
         H = R.uniform(0.2, 0.42)
-        pts = P.stem(out(a) * 0.01, out(a) * R.uniform(0.04, 0.12), H, 0.007, 0.005, ST0, ST1, sides=4, segs=3, bow=0.02)
+        pts = P.stem(out(a) * 0.01, out(a) * R.uniform(0.04, 0.12), H, 0.007, 0.005, ST0, ST1, sides=4 if lod == 0 else 3, segs=3 if lod == 0 else 1, bow=0.02)
         top = pts[-1]
         b0 = R.uniform(0, TAU)
+        if lod:                                                  # from a distance: each flower a yellow five-sided cup
+            c = P.v(top - Z * 0.004, eye)
+            rim = [P.v(top + out(b0 + k * TAU / 5) * 0.04 + Z * 0.016, y1) for k in range(5)]
+            P.faces += [(c, rim[k], rim[(k + 1) % 5]) for k in range(5)]
+            continue
         for k in range(5):
             P.blade(top, out(b0 + k * TAU / 5), 0.45, -0.75, 0.04, 0.042, y0, y1, a=0.45, b=0.35, fold=0.15, segs=3)
         P.bulb(top + Z * 0.008, 0.009, 0.008, eye, y0, sides=5, rings=1)
@@ -247,8 +259,8 @@ def buttercup(seed, i, lod):
             P.blade(pts[1 + k], out(a + 1.6 + 3.1 * k), 0.7, 0.9, 0.06, 0.022, G0, G1, a=0.6, b=0.8, segs=2)
     for k in range(5):                                           # lobed leaves at the foot
         a = a0 + k * TAU / 5 + R.uniform(-0.3, 0.3)
-        for da, L in ((0, 0.11), (0.5, 0.08), (-0.5, 0.08)):
-            P.blade((0, 0, 0.01), out(a + da), R.uniform(0.45, 0.75), R.uniform(0.7, 1.1), L, 0.045, G0, G1, a=0.6, b=0.7, fold=0.2, segs=3)
+        for da, L in ((0, 0.11), (0.5, 0.08), (-0.5, 0.08)) if lod == 0 else ((0, 0.12),):
+            P.blade((0, 0, 0.01), out(a + da), R.uniform(0.45, 0.75), R.uniform(0.7, 1.1), L, 0.045 if lod == 0 else 0.1, G0, G1, a=0.6, b=0.7, fold=0.2, segs=3 if lod == 0 else 2)
     return P.finish(f'flower.buttercup.{i}.lod{lod}')
 
 
@@ -260,7 +272,7 @@ def umbel(seed, i, lod):
     H = R.uniform(0.5, 0.82)
     la = R.uniform(0, TAU)
     st0, st1 = srgb('#4d5a2a'), srgb('#6f8a3c')
-    pts = P.stem((0, 0, 0), out(la) * R.uniform(0.03, 0.12), H, 0.009, 0.006, st0, st1, sides=4, segs=4, bow=0.03)
+    pts = P.stem((0, 0, 0), out(la) * R.uniform(0.03, 0.12), H, 0.009, 0.006, st0, st1, sides=4 if lod == 0 else 3, segs=4, bow=0.03)
     heart, notch, white, under = srgb('#a9bd90'), srgb('#dfe8d2'), srgb('#ffffff'), srgb('#cfdac2')
 
     def floret(c, n, r, tone=None):
@@ -282,6 +294,14 @@ def umbel(seed, i, lod):
     def head(p, r, n):
         """florets crowded over a ball of radius r: one on top, a ring leaning outward, a ring facing sideways under it"""
         p = Vector(p)
+        if lod:                                                  # from a distance: the ball itself, white above and greyed below
+            r *= 1.12
+            top = P.v(p + Z * r * 0.62, mixc(white, heart, 0.3))     # the florets' green hearts and the gaps between them, averaged in
+            ring = [P.v(p + out(k * TAU / 6) * r * 1.05 + Z * r * 0.05, mixc(white, under, 0.6)) for k in range(6)]
+            low = P.v(p - Z * r * 0.5, under)
+            for k in range(6):
+                P.faces += [(top, ring[k], ring[(k + 1) % 6]), (low, ring[(k + 1) % 6], ring[k])]
+            return
         fr = r * 0.36
         floret(p + Z * r * 0.45, Z, fr)
         b0 = R.uniform(0, TAU)
@@ -298,14 +318,14 @@ def umbel(seed, i, lod):
         a = la + 2.3 + k * 2.6 + R.uniform(-0.3, 0.3)
         b0 = pts[2 + k]
         e = b0 + out(a) * R.uniform(0.1, 0.18) + Z * R.uniform(0.12, 0.22)
-        P.tube([b0, (b0 + e) / 2 + out(a) * 0.025, e], [0.006, 0.005, 0.004], 3, st0, st1, tip=False)
+        P.tube([b0, (b0 + e) / 2 + out(a) * 0.025, e] if lod == 0 else [b0, e], [0.006, 0.005, 0.004] if lod == 0 else [0.006, 0.004], 3, st0, st1, tip=False)
         head(e, R.uniform(0.036, 0.048), 5)
     l0, l1 = srgb('#3f7a2c'), srgb('#74ad42')
     for k in range(3):                                          # broad leaves of three lobes, held out on the lower stem
         a = la + 2.1 * k + R.uniform(-0.4, 0.4)
         p = pts[1 + k % 2]
         L = R.uniform(0.12, 0.17)
-        for da, s in ((0, 1.0), (0.75, 0.72), (-0.75, 0.72)):
+        for da, s in ((0, 1.0), (0.75, 0.72), (-0.75, 0.72)) if lod == 0 else ((0, 1.3),):
             P.blade(p, out(a + da), R.uniform(0.25, 0.6), R.uniform(0.5, 0.9), L * s, L * s * 0.62, l0, l1, a=0.5, b=0.8, fold=0.18, segs=2)
     return P.finish(f'flower.umbel.{i}.lod{lod}')
 
@@ -436,20 +456,21 @@ def cabbage(seed, i, lod):
     a0 = R.uniform(0, TAU)
     edge, mid, rib = srgb('#2f7a36'), srgb('#58a046'), srgb('#a9cf80')
     r = R.uniform(0.11, 0.135)
-    P.bulb((0, 0, r * 0.95), r, r * 0.88, srgb('#7fb552'), srgb('#bcd884'), sides=8, rings=3)
-    for k in range(4):                                           # the head's wrapping leaves, tight against it
+    P.bulb((0, 0, r * 0.95), r * (1.0 if lod == 0 else 1.12), r * 0.88, srgb('#7fb552'), srgb('#bcd884'), sides=8 if lod == 0 else 5, rings=3 if lod == 0 else 2)
+    for k in range(4 if lod == 0 else 0):                        # the head's wrapping leaves, tight against it
         a = a0 + k * TAU / 4 + 0.4
         P.blade(out(a) * r * 0.55 + Z * 0.02, out(a), 1.25, -0.9, r * 2.0, r * 1.5, srgb('#6aa648'), srgb('#a6cc74'), a=0.45, b=0.45, fold=-0.12, segs=4, mid=rib)
-    for k in range(7 + i):                                       # the open outer leaves
-        a = a0 + k * 2.4 + R.uniform(-0.2, 0.2)
-        P.blade(out(a) * 0.03 + Z * 0.01, out(a), R.uniform(0.4, 0.75), R.uniform(-0.45, 0.3), R.uniform(0.3, 0.37), R.uniform(0.24, 0.3), edge, mid, a=0.42, b=0.4, fold=0.12, segs=4, mid=rib, wave=0.05)
+    for k in range(7 + i if lod == 0 else 5):                    # the open outer leaves (from a distance: five broad ones)
+        a = a0 + k * (2.4 if lod == 0 else TAU / 5) + R.uniform(-0.2, 0.2)
+        P.blade(out(a) * 0.03 + Z * 0.01, out(a), R.uniform(0.4, 0.75), R.uniform(-0.45, 0.3), R.uniform(0.3, 0.37), R.uniform(0.24, 0.3) * (1.0 if lod == 0 else 1.35), edge, mid, a=0.42, b=0.4, fold=0.12, segs=4 if lod == 0 else 2, mid=rib, wave=0.05 if lod == 0 else 0.0)
     return P.finish(f'crop.cabbage.{i}.lod{lod}', sway=0.02, shade=0.4)
 
 
-PLANTS = [('flower.daisy', daisy, [11, 12, 13], 1), ('flower.poppy', poppy, [21, 22, 23], 1), ('flower.lupine', lupine, [31, 32, 33], 1),
-          ('flower.buttercup', buttercup, [41, 42, 43], 1), ('flower.umbel', umbel, [51, 52, 53], 1), ('fern', fern, [61, 62, 63], 1),
+# kind, maker, seeds, levels: the kinds scattered by the thousand get a second, far level of some tens of triangles
+PLANTS = [('flower.daisy', daisy, [11, 12, 13], 1), ('flower.poppy', poppy, [21, 22, 23], 1), ('flower.lupine', lupine, [31, 32, 33], 2),
+          ('flower.buttercup', buttercup, [41, 42, 43], 2), ('flower.umbel', umbel, [51, 52, 53], 2), ('fern', fern, [61, 62, 63], 1),
           ('plant.broadleaf', broadleaf, [71, 72, 73], 1), ('reed', reed, [81, 82, 83], 1), ('crop.wheat', wheat, [91, 92, 93], 2),
-          ('crop.cabbage', cabbage, [101, 102], 1)]
+          ('crop.cabbage', cabbage, [101, 102], 2)]
 
 
 def main():
