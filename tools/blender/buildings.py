@@ -9,6 +9,8 @@
 #   house.4  tower cottage — "TotK Kochi Dye Shop" and "TotK Silo": a cottage with a round plastered tower under a
 #            conical roof of wooden shingles
 #   house.5  a second small cottage (the pasture cottage's plan, mirrored and shorter, without the lean-to)
+#   wall.yard, arch  "TotK Village Chief's House": a low rubble wall under a rounded plaster coping; a stone arch gate
+#   windmill  the windmills behind "TotK Kochi Dye Shop": a stout round tower, conical roof, four arms with triangular sails
 # How they are made: walls are solid plaster blocks with softly rounded corners; doors and windows are cut out of
 # them (boolean difference), so every opening has a real reveal; roofs are thick tiled slabs in half-metre courses
 # with a sagging ridge, capped with half-round ridge tiles, on dark timber (bargeboards, purlin ends); chimneys taper
@@ -136,6 +138,21 @@ class Block:
             lib.apply_modifiers(ob)
             bpy.data.objects.remove(cutter, do_unlink=True)
         me = ob.data
+        if H.lod < 2:
+            # cut the big wall faces along a ~1.2 m grid: the baked occlusion and gradients are per vertex, and across
+            # a wall-sized triangle they would show as hard-edged shapes
+            gb = bmesh.new()
+            gb.from_mesh(me)
+            for axis, lo, hi in ((0, -w / 2, w / 2), (1, -d / 2, d / 2), (2, self.floor, self.ridge)):
+                n = max(1, round((hi - lo) / (1.2 if H.lod == 0 else 2.4)))
+                for k in range(1, n):
+                    co = [0, 0, 0]
+                    co[axis] = lo + (hi - lo) * k / n
+                    no = [0, 0, 0]
+                    no[axis] = 1
+                    bmesh.ops.bisect_plane(gb, geom=gb.verts[:] + gb.edges[:] + gb.faces[:], plane_co=co, plane_no=no)
+            gb.to_mesh(me)
+            gb.free()
         # uv: u runs along each wall, v is the height above the foot; shading: darker at the ground and under the eaves
         uv = me.uv_layers.new(name='UVMap')
         for p in me.polygons:
@@ -270,12 +287,16 @@ def cardquad(kit, m, size, color, R, sway=0.15):
     bm = bmesh.new()
     layer = bm.loops.layers.uv.verify()
     vs = [bm.verts.new((sx * size / 2, 0, sy * size / 2)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    f = bm.faces.new(vs)
-    for loop, uv in zip(f.loops, ((0, 0), (0.5, 0), (0.5, 1), (0, 1))):
-        loop[layer].uv = uv
+    uvs = ((0, 0), (0.5, 0), (0.5, 1), (0, 1))
+    for order in ((0, 1, 2, 3), (3, 2, 1, 0)):                 # both faces: a house's material is drawn one-sided
+        f = bm.faces.new([bm.verts.new(vs[k].co) for k in order])
+        for loop, k in zip(f.loops, order):
+            loop[layer].uv = uvs[k]
+    for v in vs:
+        bm.verts.remove(v)
     ob = kit.add(bm, M['leaf'], color, m @ Matrix.Rotation(R.uniform(-0.9, 0.9), 4, 'X') @ Matrix.Rotation(R.uniform(0, math.tau), 4, 'Y'), uv=None, tone=0.15, detail=False)
     if ob:
-        lib.set_float(ob, '_SWAY', [sway] * 4)
+        lib.set_float(ob, '_SWAY', [sway] * 8)
     return ob
 
 
@@ -338,11 +359,25 @@ def roof_slab(kit, m, top_a, top_b, bot_a, bot_b, thick, mat, lod, sag, R=None):
                      [(wd, v1), (wc, v1), (wc, v1 + 0.03), (wd, v1 + 0.03)], down)
     if lod < 2:
         # underside, and the slab's edges (eave when not already closed by the last lip, rakes)
-        quad([P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0)], [(0, 0.2)] * 4, -n)
         if lod != 0:
             quad([P(1, 0, thick), P(1, 1, thick), P(1, 1, 0), P(1, 0, 0)], [(0, sl), (span, sl), (span, sl + 0.03), (0, sl + 0.03)], down)
         quad([P(0, 0, thick), P(1, 0, thick), P(1, 0, 0), P(0, 0, 0)], [(0, 0), (0, sl), (0.05, sl), (0.05, 0)], -ridge_dir)
         quad([P(1, 1, thick), P(0, 1, thick), P(0, 1, 0), P(1, 1, 0)], [(span, sl), (span, 0), (span - 0.05, 0), (span - 0.05, sl)], ridge_dir)
+    if lod < 2:                                                # the underside: dark boarding, seen from the street under every overhang
+        ub = bmesh.new()
+        pts = [P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0)]
+        if (pts[1] - pts[0]).cross(pts[2] - pts[0]).dot(n) > 0:
+            pts = pts[::-1]
+        vs, seen = [], []
+        for p in pts:
+            if not any((p - q).length < 1e-6 for q in seen):
+                seen.append(p)
+                vs.append(ub.verts.new(p))
+        if len(vs) > 2:
+            ub.faces.new(vs)
+            kit.add(ub, M['color'], tuple(c * 0.55 for c in TIMBER), m, uv=None, tone=0.0)
+        else:
+            ub.free()
     return kit.add(bm, mat, WHITE, m, uv=None, tone=0.0)
 
 
@@ -689,6 +724,91 @@ def tower_cottage(H, i, w=7.0, d=5.6, tint=0):
     H.meta.update(width=w, depth=d, doorA=da, floors=1, tower=1, towerSide=-1, chimSide=0)
 
 
+def yard_wall(i, lod):
+    """one 2.4 m span of a yard wall (TotK chief's house): rubble stone under a smooth, rounded plaster coping"""
+    R = random.Random(300 + i)
+    kit = Kit(R, lod)
+    h = 0.82 + 0.06 * i
+    kit.add(bm_box(2.42, 0.42, h + 0.5), M['rubble'], STONE, at(z=(h - 0.5) / 2), bevel=0.04, uv='box', tone=0.04)
+    # coping: a half-round cap, slightly wider than the wall, sagging a little along its length
+    segs = 8 if lod == 0 else 4
+    bm = bmesh.new()
+    rings = []
+    for k in range(5):
+        x = -1.21 + 2.42 * k / 4
+        dz = -0.02 * math.sin(math.pi * k / 4) * (1 if i % 2 else -1)
+        rings.append([bm.verts.new((x, 0.27 * math.cos(math.pi * j / segs), h + dz + 0.2 * math.sin(math.pi * j / segs))) for j in range(segs + 1)])
+    for a, b in zip(rings, rings[1:]):
+        for j in range(segs):
+            bm.faces.new((a[j], b[j], b[j + 1], a[j + 1]))
+    bm.faces.new(rings[0])
+    bm.faces.new(rings[-1][::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    layer = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        for loop in f.loops:
+            loop[layer].uv = (loop.vert.co.x + 5, loop.vert.co.z + 6)        # v high: the coping's plaster does not wear off
+    kit.add(bm, M['plaster'], WASH[1], None, uv=None, tone=0.02, smooth=True)
+    return kit.finish(f'wall.yard.{i}.lod{lod}', ao_dist=0.6, ao_min=0.7, extras=dict(colliders=[-0.8, 0, 0.3, 0, 0, 0.3, 0.8, 0, 0.3]))
+
+
+def arch_gate(i, lod):
+    """a gate in a yard wall (TotK chief's house): two rubble piers, an arch of dressed stones, a plaster cap"""
+    R = random.Random(320 + i)
+    kit = Kit(R, lod)
+    r, pw, t = 0.95 + 0.1 * i, 0.55, 0.5
+    spring = 1.45
+    for sx in (-1, 1):
+        kit.add(bm_box(pw, t, spring + 0.5), M['rubble'], STONE, at(sx * (r + pw / 2), 0, (spring - 0.5) / 2), bevel=0.04, uv='box', tone=0.04)
+    n = 9
+    for k in range(n):                                         # voussoirs: wedges round the arch
+        a = math.pi * (k + 0.5) / n
+        bm = bm_box(0.5, t + 0.06, math.pi * (r + 0.25) / n * 1.02)
+        for v in bm.verts:
+            v.co.z *= 1 + 0.5 * v.co.x          # wider at the outside
+            v.co += Vector((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-1, 1))) * 0.015
+        m = at(z=spring) @ Matrix.Rotation(-a, 4, 'Y') @ at(x=r + 0.25)
+        kit.add(bm, M['stone'], QUOIN, m, bevel=0.03, uv='box', tone=0.1)
+    return kit.finish(f'arch.{i}.lod{lod}', ao_dist=0.8, ao_min=0.7, extras=dict(colliders=[-(r + pw / 2), 0, 0.42, r + pw / 2, 0, 0.42]))
+
+
+def windmill(i, lod):
+    """Hateno's windmills (seen behind TotK's Kochi Dye Shop and the inn): a stout round tower with a slight batter
+    under a conical roof, and four long arms through a hub, each carrying a triangular cloth sail. The rotor's
+    vertices are marked (_CARD 20 + material, _SWAY the hub height): the prop shader turns them with the wind."""
+    H = House(900 + i, lod, tint=1)
+    kit = H.kit
+    r, height = 2.35, 8.6
+    tower_round(H, Matrix.Identity(4), r, height, base=2.0)
+    door = RZ(math.pi) @ at(y=r * 1.03)
+    kit.add(bm_box(1.0, 0.12, 2.0), M['wood'], TIMBER_L, door @ at(0, 0.0, 1.0), tone=0.05)
+    kit.add(bm_box(1.3, 0.2, 0.2), M['wood'], TIMBER, door @ at(0, 0.03, 2.1), bevel=0.015)
+    hub = Vector((0, -(r + 0.75), height - 1.3))
+    kit.add(bm_cyl(0.16, 0.16, 1.6, 8), M['wood'], TIMBER, at(0, hub.y + 0.7, hub.z, rx=math.pi / 2), uv='grain')
+    n0 = len(kit.objs)
+    cloth = srgb('#cfc7b4')
+    L = 6.4
+    for k in range(4):
+        rot = Matrix.Translation(hub) @ Matrix.Rotation(k * math.pi / 2 + 0.3, 4, 'Y')
+        kit.add(bm_box(0.12, 0.12, L), M['wood'], TIMBER, rot @ at(z=L / 2 - 0.3), bevel=0.012)
+        bm = bmesh.new()                                       # the sail: a triangle from the arm's tip back toward the hub
+        pts = [(0.06, 0.02, L - 0.4), (0.06, 0.02, L * 0.22), (1.7, 0.1, L * 0.3)]
+        for order in ((0, 1, 2), (2, 1, 0)):
+            bm.faces.new([bm.verts.new(pts[j]) for j in order])
+        kit.add(bm, M['color'], cloth, rot, uv=None, tone=0.04)
+        kit.add(bm_box(1.75, 0.05, 0.05), M['wood'], TIMBER, rot @ along((0.0, 0.05, L * 0.24), (1.7, 0.1, L * 0.3)), detail=True)
+    kit.add(bm_cyl(0.3, 0.22, 0.4, 8), M['wood'], TIMBER, at(0, hub.y, hub.z, rx=math.pi / 2), uv='grain')
+    cards = {'wood': 7, 'color': 0}
+    for ob in kit.objs[n0:]:                                   # everything added since the axle turns
+        k = cards[ob.data.materials[0].name.split('.')[0]]
+        lib.set_float(ob, '_CARD', [20.0 + k] * len(ob.data.vertices))
+        lib.set_float(ob, '_SWAY', [hub.z] * len(ob.data.vertices))
+    H.foot.append((0, 0, 2 * r + 0.4, 2 * r + 0.4))
+    ob = H.finish(f'windmill.{i}.lod{lod}')
+    ob['colliders'] = [0, 0, r + 0.3]
+    return ob
+
+
 DESIGNS = [(chief, {}), (inn, {}), (cottage, {}), (shop, {}), (tower_cottage, {}), (cottage, dict(w=6.2, d=6.8, mirror=-1, lean=False))]
 
 
@@ -713,6 +833,14 @@ def main():
         objs += made
         firsts.append(made[0])
         print('house', i, [lib.tri_count(o) for o in made], flush=True)
+    for kind, fn, n, levels in (('wall.yard', yard_wall, 3, 2), ('arch', arch_gate, 2, 2), ('windmill', windmill, 1, 2)):
+        if only and kind not in only.split(','):
+            continue
+        for i in range(n):
+            made = [fn(i, l) for l in range(levels)]
+            objs += made
+            firsts.append(made[0])
+            print(kind, i, [lib.tri_count(o) for o in made], flush=True)
     lib.export_glb(out, objs)
     if len(args) > 1:
         for k in range(0, len(firsts), 3):

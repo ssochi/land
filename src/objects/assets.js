@@ -8,7 +8,7 @@
 //   TEXCOORD_0                           → aUV (v flipped back to Blender's, v up)
 //   _SWAY (float attribute)              → aSway: how much the vertex moves with the wind
 //   material name                        → aCard, the shader's material: see CARDS (a name's first word counts, so
-//                                           "leaf.dark" and "leaf" are both leaf cards); _CARD, if present, overrides it
+//                                           "leaf.dark" and "leaf" are both leaf cards); _CARD, where above 0, overrides it
 //   custom properties (extras)           → geometry.userData (colliders, lights, smoke …)
 import * as THREE from 'three';
 import { parseGLB } from './glb.js';
@@ -40,7 +40,7 @@ function toGeometry(mesh) {
     if (A.TEXCOORD_0) for (let i = 0; i < cnt; i++) { uv[(v0 + i) * 2] = A.TEXCOORD_0.array[i * 2]; uv[(v0 + i) * 2 + 1] = 1 - A.TEXCOORD_0.array[i * 2 + 1]; }
     if (A._SWAY) sway.set(A._SWAY.array, v0);
     const k = CARDS[p.material.name.split(/[.\s_-]/)[0].toLowerCase()] || 0;
-    if (A._CARD) card.set(A._CARD.array, v0); else card.fill(k, v0, v0 + cnt);
+    for (let i = 0; i < cnt; i++) card[v0 + i] = A._CARD && A._CARD.array[i] > 0.5 ? A._CARD.array[i] : k;   // _CARD marks single vertices (a windmill's rotor)
     if (p.index) for (let i = 0; i < p.index.length; i++) idx[i0 + i] = p.index[i] + v0; else for (let i = 0; i < cnt; i++) idx[i0 + i] = v0 + i;
     v0 += cnt; i0 += p.index ? p.index.length : cnt;
   }
