@@ -46,18 +46,55 @@ void main(){
   vec2 dir = h22(id + 3.1) * 2.0 - 1.0;
   float gap = v.y - v.x, bevel = smoothstep(0.0, 0.4, gap);
   float slab = 0.5 + dot(rel, dir) * 0.6 + (h12(id + 5.0) - 0.5) * 0.3;
-  float seen = smoothstep(0.3, 0.65, pnoise(q * 9.0 + 4.0, 9.0));             // fractures fade in and out along their length
+  float seen = smoothstep(0.5, 0.85, pnoise(q * 9.0 + 4.0, 9.0));             // fractures fade in and out along their length (few: a boulder's facets are its form)
   vec2 rel2, id2; vec3 v2 = pvoro(q * vec2(12.0, 7.0) + w * 2.0, vec2(12.0, 7.0), rel2, id2);
   float sub = 1.0 - smoothstep(0.0, 0.09, v2.y - v2.x);
   float lump = pfbm(uv * 7.0 + 2.0, 7.0), grain = pfbm(uv * 28.0, 28.0), fine = pnoise(uv * 112.0, 112.0);
   float h = slab * mix(mix(0.8, 0.3, seen), 1.0, bevel) + (lump - 0.5) * 0.5 - sub * 0.08 * bevel * seen + (grain - 0.5) * 0.16 + (fine - 0.5) * 0.04;
   float crack = (1.0 - smoothstep(0.0, 0.06, gap)) * seen;
   vec3 c = mix(vec3(0.66, 0.63, 0.6), vec3(0.88, 0.85, 0.8), v.z * 0.4 + lump * 0.6);
-  c *= 1.0 - crack * 0.3;
+  c *= 1.0 - crack * 0.16;
   c *= 1.0 - sub * 0.1 * bevel * seen;
   c *= 1.0 + (1.0 - smoothstep(0.05, 0.22, gap)) * (1.0 - crack) * 0.08;    // worn, lighter slab edges
   c *= 0.9 + 0.2 * grain + (fine - 0.5) * 0.1;
   gl_FragColor = vec4(c, clamp(h, 0.0, 1.0));
+}`;
+
+// Cliff: bedded limestone, as on the bluffs of TotK's Hateno (refs: "TotK Hateno Village", "TotK Silo"): beds
+// stacked in courses that wander a little, some two courses thick, each broken by joints into blocks that stand
+// more or less proud and tilt their own way; block edges are rounded and chipped, joints are soft dark seams, the
+// top edge of a block is worn light, and rain has drawn faint dark streaks down the face. v is up.
+const CLIFF = /* glsl */`
+void main(){
+  vec2 uv = vUv;
+  const float ROWS = 6.0;
+  float y = uv.y * ROWS + (pfbm(uv * 3.0, 3.0) - 0.5) * 0.7;
+  float r = floor(y), fy = fract(y), row = mod(r, ROWS);
+  float mergeUp = step(0.62, h12(vec2(row, 4.4))), mergeDn = step(0.62, h12(vec2(mod(row - 1.0 + ROWS, ROWS), 4.4)));   // a bed two courses thick
+  float key = mergeDn > 0.5 ? mod(row - 1.0 + ROWS, ROWS) : row;                 // both courses of a thick bed share its joints
+  float n = 2.0 + floor(h12(vec2(key, 9.1)) * 3.0);
+  float x = uv.x * n + h12(vec2(key, 3.3)) + (pnoise(uv * 5.0 + key, 5.0) - 0.5) * 0.35;
+  float c = floor(x), fx = fract(x);
+  vec2 id = vec2(mod(c, n), key);
+  float dx = min(fx, 1.0 - fx) / n, dyT = (1.0 - fy) / ROWS, dyB = fy / ROWS;
+  if (mergeUp > 0.5) dyT = 1.0; if (mergeDn > 0.5) dyB = 1.0;
+  float d = min(dx, min(dyT, dyB));
+  float lump = pfbm(uv * 6.0 + 2.0, 6.0), grain = pfbm(uv * 26.0, 26.0), fine = pnoise(uv * 96.0, 96.0);
+  float chip = smoothstep(0.5, 0.72, pnoise(uv * 15.0 + id.x * 3.0, 15.0)) * (1.0 - smoothstep(0.0, 0.05, d));   // corners and edges knocked off
+  float face = pow(smoothstep(0.0, 0.03, d - chip * 0.02), 0.55);
+  float proud = h12(id + 5.0);
+  vec2 dir = h22(id + 3.1) * 2.0 - 1.0;
+  float tilt = dot(vec2(fx - 0.5, fy - 0.5), dir) * 0.22;
+  float h = face * (0.42 + 0.4 * proud + tilt) + (lump - 0.5) * 0.3 - chip * 0.12 + (grain - 0.5) * 0.12 + (fine - 0.5) * 0.03;
+  float seam = 1.0 - smoothstep(0.0, 0.028, d);
+  float worn = smoothstep(0.012, 0.0, dyT - 0.004) * 0.0 + (1.0 - smoothstep(0.004, 0.03, dyT)) * (1.0 - seam);   // the bed's upper edge, rounded by weather
+  float streak = smoothstep(0.45, 0.8, pnoise(vec2(uv.x * 22.0, 0.5), 22.0) * 0.6 + pnoise(vec2(uv.x * 7.0, 3.5), 7.0) * 0.4);
+  vec3 col = mix(vec3(0.7, 0.68, 0.64), vec3(0.9, 0.88, 0.83), proud * 0.45 + lump * 0.55);
+  col *= 1.0 - seam * 0.34;
+  col *= 1.0 + worn * 0.09;
+  col *= 1.0 - streak * 0.1 * (0.4 + 0.6 * fy);
+  col *= 0.92 + 0.16 * grain + (fine - 0.5) * 0.08;
+  gl_FragColor = vec4(col, clamp(h, 0.0, 1.0));
 }`;
 
 // Sward seen from above: overlapping short blade strokes, painterly. Stored as modulation, not colour:
@@ -258,7 +295,7 @@ void main(){
 }`;
 
 // terrain textures, each its own repeating texture: name: [painter, size, normal strength]
-const SPECS = { rock: [ROCK, 1024, 7.0], sward: [SWARD, 512, 4.0], dirt: [DIRT, 512, 5.0] };
+const SPECS = { rock: [ROCK, 1024, 7.0], cliff: [CLIFF, 1024, 8.0], sward: [SWARD, 512, 4.0], dirt: [DIRT, 512, 5.0] };
 
 // Building materials share one atlas, so the prop shader needs two texture units for all of them instead of
 // two each (many GPUs allow only 16 per shader; past that the whole material fails to compile). 4 × 2 cells

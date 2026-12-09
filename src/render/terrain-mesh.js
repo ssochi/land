@@ -139,7 +139,8 @@ void main(){
 // baked textures from src/render/texgen.js bakeTextures()
 export function setTerrainTextures(t) {
   const u = terrainMat.uniforms;
-  u.uRockA.value = t.rock.albedo; u.uRockN.value = t.rock.normal; u.uSwardA.value = t.sward.albedo; u.uSwardN.value = t.sward.normal; u.uDirtA.value = t.dirt.albedo; u.uDirtN.value = t.dirt.normal;
+  // cliffs use the bedded-limestone texture (boulders keep t.rock)
+  u.uRockA.value = t.cliff.albedo; u.uRockN.value = t.cliff.normal; u.uSwardA.value = t.sward.albedo; u.uSwardN.value = t.sward.normal; u.uDirtA.value = t.dirt.albedo; u.uDirtN.value = t.dirt.normal;
 }
 
 // the FAR mesh shares uniforms but is pushed back in depth so DETAIL wins where they overlap
