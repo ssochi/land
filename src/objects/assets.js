@@ -54,7 +54,11 @@ function toGeometry(mesh) {
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   if (!mesh.primitives.some(p => p.attributes.NORMAL)) g.computeVertexNormals();
   g.computeBoundingSphere(); g.computeBoundingBox();
-  g.userData = Object.assign({ asset: mesh.name }, mesh.extras);
+  // extras arrive flat (Blender's custom properties hold plain number lists): colliders [x, z, r, …], lights
+  // [x, y, z, radius, …], smoke [x, y, z, …] — regrouped into the tuples the placement and render code read
+  const chunk = (a, n) => (Array.isArray(a) && typeof a[0] === 'number' ? Array.from({ length: Math.floor(a.length / n) }, (_, i) => a.slice(i * n, i * n + n)) : a || []);
+  const ex = mesh.extras || {};
+  g.userData = Object.assign({ asset: mesh.name }, ex, { colliders: chunk(ex.colliders, 3), lights: chunk(ex.lights, 4), smoke: chunk(ex.smoke, 3) });
   return g;
 }
 

@@ -300,3 +300,147 @@ def preview(path, objs, cols=4, size=(1600, 1000), sun=(0.95, 0.6), elev=18, tur
         bpy.data.objects.remove(o, do_unlink=True)
     for o in hidden:
         o.hide_render = False
+
+
+# ── kit modelling: props and buildings as assemblies of simple chamfered parts ──────────────────────────────────
+
+def bm_box(sx, sy, sz):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=bm.verts)
+    return bm
+
+
+def bm_cyl(r1, r2, h, n=12, caps=True):
+    """a (tapered) cylinder along z, centred on the origin"""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=caps, cap_tris=False, segments=n, radius1=r1, radius2=r2, depth=h)
+    return bm
+
+
+def bm_lathe(profile, n=16, closed=False, arc=math.tau, start=0.0):
+    """revolve a profile [(r, z), …] about z; closed joins its last point to its first (a ring's section)"""
+    bm = bmesh.new()
+    full = abs(arc - math.tau) < 1e-6
+    cols = n if full else n + 1
+    rings = [[bm.verts.new((r * math.cos(start + arc * k / n), r * math.sin(start + arc * k / n), z)) for (r, z) in profile] for k in range(cols)]
+    m = len(profile)
+    for k in range(n):
+        a, b = rings[k], rings[(k + 1) % cols]
+        for j in range(m if closed else m - 1):
+            j2 = (j + 1) % m
+            try:
+                bm.faces.new((a[j], b[j], b[j2], a[j2]))
+            except ValueError:
+                pass
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def at(x=0.0, y=0.0, z=0.0, rz=0.0, rx=0.0, ry=0.0):
+    return Matrix.Translation((x, y, z)) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(ry, 4, 'Y') @ Matrix.Rotation(rx, 4, 'X')
+
+
+def along(a, b, up=(0, 0, 1)):
+    """a frame whose x axis runs from a to b, centred between them (for a beam bm_box(length, w, h))"""
+    a, b = Vector(a), Vector(b)
+    x = (b - a).normalized()
+    u = Vector(up)
+    y = u.cross(x)
+    if y.length < 1e-6:
+        y = Vector((0, 1, 0)).cross(x)
+    y.normalize()
+    z = x.cross(y)
+    m = Matrix((x, y, z)).transposed().to_4x4()
+    m.translation = (a + b) / 2
+    return m
+
+
+class Kit:
+    """One model as an assembly of parts. Each part is a small mesh in its own frame: chamfered (level 0 only), given
+    its colour (jittered a little per part), uv-mapped in metres — 'grain' runs u along the part's longest side and
+    keeps v inside one board of the wood texture, so every plank shows grain and none shows a seam; 'box' projects
+    along the dominant axis — then moved into place. finish() joins them, hardens the normals and bakes occlusion."""
+
+    def __init__(self, R, lod=0):
+        self.R, self.lod, self.objs = R, lod, []
+
+    def add(self, bm, mat, color, m=None, bevel=0.0, tone=0.07, uv='grain', detail=False, smooth=False, uvscale=1.0):
+        if detail and self.lod > 0:          # small parts only the close level draws
+            bm.free()
+            return None
+        R = self.R
+        if bevel and self.lod == 0:
+            edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(30)]
+            if edges:
+                bmesh.ops.bevel(bm, geom=edges, offset=bevel, offset_type='OFFSET', segments=1, affect='EDGES', clamp_overlap=True)
+        if uv:
+            layer = bm.loops.layers.uv.verify()
+            lo = Vector((min(v.co.x for v in bm.verts), min(v.co.y for v in bm.verts), min(v.co.z for v in bm.verts)))
+            hi = Vector((max(v.co.x for v in bm.verts), max(v.co.y for v in bm.verts), max(v.co.z for v in bm.verts)))
+            ext = hi - lo
+            order = sorted(range(3), key=lambda a: -ext[a])
+            L = order[0]
+            band, u0 = R.randint(0, 4), R.uniform(0, 2)
+            for f in bm.faces:
+                n = f.normal
+                dom = max(range(3), key=lambda a: abs(n[a]))
+                for loop in f.loops:
+                    p = loop.vert.co
+                    if uv == 'grain':
+                        va = order[1] if dom != order[1] else order[2]
+                        if dom == L:
+                            va = order[1]
+                        t = (p[va] - lo[va]) / max(ext[va], 1e-6)
+                        uu = (p[L] if dom != L else p[order[2]]) + u0
+                        loop[layer].uv = (uu * uvscale, band * 0.4 + 0.06 + t * 0.28)
+                    else:
+                        a, b = [k for k in range(3) if k != dom]
+                        loop[layer].uv = (p[a] * uvscale + u0, p[b] * uvscale)
+        me = bpy.data.meshes.new('part')
+        bm.to_mesh(me)
+        bm.free()
+        ob = bpy.data.objects.new('part', me)
+        bpy.context.scene.collection.objects.link(ob)
+        me.materials.append(mat)
+        for p in me.polygons:
+            p.use_smooth = True
+        k = 1 + R.uniform(-tone, tone)
+        if callable(color):
+            set_color(ob, color)
+        else:
+            set_color(ob, [(min(1, color[0] * k), min(1, color[1] * k), min(1, color[2] * k))] * len(me.vertices))
+        if m is not None:
+            me.transform(m)
+        ob['_smooth'] = 1 if smooth else 0
+        self.objs.append(ob)
+        return ob
+
+    def finish(self, name, ao_dist=0.6, ao_min=0.5, extras=None, ground=0.0):
+        ob = join(self.objs, name) if len(self.objs) > 1 else self.objs[0]
+        ob.name = ob.data.name = name
+        if '_smooth' in ob:
+            del ob['_smooth']
+        modifier(ob, 'WEIGHTED_NORMAL', keep_sharp=False, weight=70, mode='FACE_AREA')
+        modifier(ob, 'TRIANGULATE', keep_custom_normals=True)
+        apply_modifiers(ob)
+        ao = ambient_occlusion(ob, rays=24, dist=ao_dist, ground=ground)
+        col = get_color(ob)
+        set_color(ob, [tuple(c * (ao_min + (1 - ao_min) * a) for c in col[i]) for i, a in enumerate(ao)])
+        for k, v in (extras or {}).items():
+            ob[k] = v
+        self.objs = []
+        return ob
+
+
+def engine_points(points, n=3):
+    """points in Blender's frame → the flat list the engine reads from extras: lights [x, y, z, radius]·n=4,
+    smoke [x, y, z]·n=3 (engine y up: x, z, −y), colliders [x, z, radius] given here as (x, y, r)·n=0"""
+    out = []
+    for p in points:
+        if n == 0:
+            out += [p[0], -p[1], p[2]]
+        else:
+            out += [p[0], p[2], -p[1]] + list(p[3:n])
+    return out
