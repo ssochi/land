@@ -18,6 +18,6 @@ defineScene((m) => {
 
   m.scatter('rock.boulder', { count: 8, area: m.circle(-10, 40, 30), rules: { slope: [0, 0.5] }, scale: [0.8, 1.6], minSpacing: 6, seed: 10 });
   m.grass({ center: [0, 20], radius: 150, height: 1.4 });
-  m.env({ time: 0.78, wind: 0.3, fogDensity: 0.0024, haze: '#b6b48c', hazeFar: 0.4, clouds: 0.45, snowLine: 400 });
+  m.env({ moss: 0, time: 0.78, wind: 0.3, fogDensity: 0.0024, haze: '#b6b48c', hazeFar: 0.4, clouds: 0.45, snowLine: 400 });
   m.camera('ref', { label: '对照机位', at: [-6, -24], eye: 2.6, target: [12, 24, 60], fov: 50 });
 });

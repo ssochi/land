@@ -56,7 +56,7 @@ export const SCHEMA = {
     rules: [OBJ, {}, '同 scatter.rules'] } },
   env:       { phase: 'env', desc: '环境：时刻、风、雾、雪线、配色。', params: {
     time: [NUM, 0.3, '0 清晨 · 0.5 正午 · 1 黄昏 · 1.25 入夜（窗户和灯笼亮起）'], sunTurn: [NUM, 0, '太阳方位整体旋转（度）：决定场景哪一侧受光，0 为默认（正午太阳在 −z 偏西）'], wind: [NUM, 0.5, '0–1'], windDir: [XZ, [0.86, -0.48], ''],
-    fogDensity: [NUM, null, '覆盖时刻预设的雾'], haze: [STR, null, '雾色（十六进制），与时刻预设混合：绿地偏青绿、荒地偏暖'],
+    fogDensity: [NUM, null, '覆盖时刻预设的雾'], haze: [STR, null, '雾色（十六进制），与时刻预设混合：绿地偏青绿、荒地偏暖'], zenith: [STR, null, '天顶色（十六进制），与时刻预设混合：薄雾天偏淡青'],
     hazeFar: [NUM, 0.45, '远景雾化 0–1：越大，远山越像只剩轮廓的平面剪影'],
     valleyFog: [OBJ, null, '山谷雾层 {height: 雾顶高度米, thickness: 衰减厚度米, density}，低处出现成片飘动的雾'],
     clouds: [NUM, 0.5, '云量 0–1'], glare: [NUM, 1, '太阳眩光强度'],
@@ -64,7 +64,7 @@ export const SCHEMA = {
     outline: [NUM, 0.6, '描边强度 0–1：物体轮廓画一圈深色线（按深度跳变检测，远处淡出，草不描边）；0 关闭'],
     ao: [NUM, 0.75, '环境光遮蔽强度 0–1：屋檐下、墙脚、物件和地面接触处、房屋之间变暗（屏幕空间，按深度估算，远处淡出）；0 关闭'],
     snowLine: [NUM, 170, '雪线，米'], streaks: [BOOL, true, '风痕'], pollen: [BOOL, true, '飞絮'],
-    rock: [STR, null, '岩石主色（十六进制）：#d6d2c6 灰白石灰岩 · #b4876a 红砂岩 · 缺省 #977d69 暖灰褐'],
+    rock: [STR, null, '岩石主色（十六进制）：#d6d2c6 灰白石灰岩 · #b4876a 红砂岩 · 缺省 #977d69 暖灰褐'], moss: [NUM, 0.35, '石头顶面的苔藓 0–1：0 光石头 · 0.35 朝天的面长苔 · 0.9 几乎裹满（旷野之息草甸上的圆石）'],
     grass: [OBJ, null, '{root,mid,tipA,tipB} 十六进制'], water: [OBJ, null, '{shallow,deep}'] } },
   village:   { phase: 'objects', desc: '一键生成村庄：主街和支路穿过中心广场（水井、集市摊、灯笼），房屋沿路排开、门朝街，宅基地自动压平；后院围篱笆种菜，门口堆木桶木箱柴堆，沿路立灯笼，空地种树，村外开田、立风车和路牌。避开水面、陡坡和彼此。坡地上的房屋削坡建在乱石台基上、门前有石阶。返回每栋房屋（含门口和门前街道上的点 street）、道路、田地的位置，便于继续加工和取镜头。放在河流之后、其他散布之前；湖最好在它之后建（它会改地形），湖边村子则先建湖，房屋会离水 3 米以上。', params: {
     center: [XZ, undefined, '村中心（广场）'], radius: [NUM, 55, '村子半径，米'], houses: [NUM, 12, '房屋数量（目标）'],
@@ -120,7 +120,7 @@ export const SIGS = {
   scatter: 'm.scatter(kind, { count, area, rules, scale, minSpacing, cluster, seed })  → { placed, requested, rejected, positions }',
   place: 'm.place(kind, x, z, { scale, rotation, variant })  → { x, y, z }',
   grass: 'm.grass({ center, radius, density, height, rules })',
-  env: 'm.env({ time, sunTurn, wind, windDir, fogDensity, haze, hazeFar, valleyFog, clouds, glare, toon, outline, ao, snowLine, streaks, pollen, rock, grass, water })',
+  env: 'm.env({ time, sunTurn, wind, windDir, fogDensity, haze, zenith, hazeFar, valleyFog, clouds, glare, toon, outline, ao, snowLine, streaks, pollen, rock, moss, grass, water })',
   village: 'm.village({ center, radius, houses, style, gaps, roads, plaza, fields, fences, lanterns, props, trees, windmill, lawn, landmarks, seed })',
   building: 'm.building(x, z, { design, style, rotation, front, width, depth, floors, roof, roofShape, pitch, chimney, tower, towerShape, wings, dormers, pergola, deck, lean, sign, ivy, laundry, warp, banner, porch, tint, flatten, seed })',
   fence: 'm.fence(path, { style, gates })', field: 'm.field({ center, size, rotation, crop, fence, seed })',

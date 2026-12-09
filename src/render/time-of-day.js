@@ -14,8 +14,9 @@ const KEYS = [
 
 // fogOverride: m.env({ fogDensity }) or null; fogBase: the density the frame loop applies;
 // haze: m.env({ haze }) colour blended into the time-of-day fog/horizon colour, or null
+// zenith: m.env({ zenith }) colour blended into the time-of-day sky colour overhead the same way, or null
 // sunTurn: m.env({ sunTurn }) in radians, the sun's whole path turned about the vertical (which side of the scene is lit)
-export const atmosphere = { fogOverride: null, fogBase: 0.0034, haze: null, sunTurn: 0 };
+export const atmosphere = { fogOverride: null, fogBase: 0.0034, haze: null, zenith: null, sunTurn: 0 };
 const HAZE_MIX = 0.6;
 
 const _ca = new THREE.Color(), _cb = new THREE.Color();
@@ -39,7 +40,9 @@ export function applyTOD(v) {
   U.uSunDir.value.set(Math.cos(elev) * Math.sin(az), Math.sin(elev), -Math.cos(elev) * Math.cos(az)).normalize();
   const sc = lerpA(A.sun, B.sun, s), si = A.si + (B.si - A.si) * s; U.uSunColor.value.setRGB(sc[0] * si, sc[1] * si, sc[2] * si);
   U.uZenith.value.copy(_ca.set(A.zen)).lerp(_cb.set(B.zen), s); U.uFogColor.value.copy(_ca.set(A.fog)).lerp(_cb.set(B.fog), s);
-  if (atmosphere.haze) U.uFogColor.value.lerp(atmosphere.haze, HAZE_MIX * Math.max(0, 1 - 0.6 * Math.abs(v - 0.5) * 2) * (v > 1 ? 1 - (v - 1) * 4 : 1));  // strongest at noon, keeps dawn/dusk warmth
+  const hz = HAZE_MIX * Math.max(0, 1 - 0.6 * Math.abs(v - 0.5) * 2) * (v > 1 ? 1 - (v - 1) * 4 : 1);  // strongest at noon, keeps dawn/dusk warmth
+  if (atmosphere.haze) U.uFogColor.value.lerp(atmosphere.haze, hz);
+  if (atmosphere.zenith) U.uZenith.value.lerp(atmosphere.zenith, hz);
   U.uNight.value = v <= 0.95 ? 0 : Math.min(1, (v - 0.95) / 0.2);   // windows, lanterns and stars come on as the sun reaches the horizon, not while it is still up
   const sk = lerpA(A.sky, B.sky, s), gn = lerpA(A.gnd, B.gnd, s); U.uSkyAmb.value.setRGB(...sk); U.uGroundAmb.value.setRGB(...gn);
   atmosphere.fogBase = atmosphere.fogOverride != null ? atmosphere.fogOverride : A.fd + (B.fd - A.fd) * s; U.uFogDensity.value = atmosphere.fogBase;

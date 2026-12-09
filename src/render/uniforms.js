@@ -26,6 +26,7 @@ export const U = {
 // grass/terrain/water colors; m.env({ grass, water }) overwrites them in place
 // rock colour shift (m.env({ rock })), shared by terrain cliffs and stone props so boulders match the crags
 export const ROCK_TINT = { value: new THREE.Vector3(1, 1, 1) };
+export const MOSS = { value: 0.35 };                       // m.env({ moss }): how far moss creeps over the stones' tops
 
 export const PAL = {
   root: new THREE.Color('#516a31'), mid: new THREE.Color('#7a9648'), tipA: new THREE.Color('#d8cf86'), tipB: new THREE.Color('#b0c06c'),

@@ -9,7 +9,7 @@ import { distributeGrass } from '../objects/grass.js';
 import { cachedGeometries } from '../objects/kinds.js';
 import { validate } from '../runtime/schema.js';
 import { newSession, resetWorld, runScript, settleWater, terrainSummary } from '../runtime/generate.js';
-import { U, PAL, ROCK_TINT } from '../render/uniforms.js';
+import { U, PAL, ROCK_TINT, MOSS } from '../render/uniforms.js';
 import { computeHorizon } from '../render/horizon.js';
 import { createSky } from '../render/sky.js';
 import { terrainMat, buildTerrainMeshes, setTerrainTextures } from '../render/terrain-mesh.js';
@@ -133,6 +133,8 @@ export function createEditor(renderer, canvas) {
   function applyEnv(E) {
     atmosphere.fogOverride = E.fogDensity;
     atmosphere.haze = E.haze ? new THREE.Color(E.haze) : null;
+    atmosphere.zenith = E.zenith ? new THREE.Color(E.zenith) : null;
+    MOSS.value = E.moss;
     atmosphere.sunTurn = (E.sunTurn || 0) * Math.PI / 180;
     U.uHazeFar.value = E.hazeFar; U.uCloudCover.value = E.clouds; U.uGlare.value = E.glare; U.uToon.value = E.toon; U.uOutline.value = E.outline; U.uAO.value = E.ao;
     const vf = E.valleyFog || {};

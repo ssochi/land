@@ -8,7 +8,7 @@ import { INST } from '../objects/placement.js';
 import { mat } from './material.js';
 import { LEAF_TEX } from './textures.js';
 import { SHADOW, REFLECT } from './layers.js';
-import { ROCK_TINT, U } from './uniforms.js';
+import { ROCK_TINT, MOSS, U } from './uniforms.js';
 import { ATLAS } from './texgen.js';
 
 // 1 when the scene target is multisampled (set by src/render/post.js): leaf cards then use alpha to coverage
@@ -48,7 +48,7 @@ void main(){
   vWP = w.xyz; vN = normalize(mat3(m) * nrm); vC = aColor;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`, `
-uniform float uSharp; uniform float uTrans; uniform float uThin; uniform sampler2D uLeaf; uniform float uA2C; uniform sampler2D uRockA, uRockN; uniform vec3 uRockTint;
+uniform float uSharp; uniform float uTrans; uniform float uThin; uniform sampler2D uLeaf; uniform float uA2C; uniform sampler2D uRockA, uRockN; uniform vec3 uRockTint; uniform float uMoss;
 uniform sampler2D uBldA, uBldN;
 ${AT}
 // one building material from the atlas: tile with fract(), but take the filter footprint from the continuous
@@ -172,6 +172,7 @@ void main(){
     alb *= ta.rgb * mix(mix(0.62, 0.8, uToon), 1.05, tn.w) * 1.25;
   } else if (vCard > 2.5 && vCard < 3.5) {
     // textured stone (boulders, outcrops): the baked rock texture and normal map, triplanar in world space
+    float up0 = N.y;
     vec3 tw = pow(abs(N), vec3(4.0)); tw /= tw.x + tw.y + tw.z;
     vec3 P = vSP / 2.6;
     vec4 ax = texture2D(uRockN, P.zy), ay = texture2D(uRockN, P.xz), az = texture2D(uRockN, P.xy);
@@ -180,6 +181,11 @@ void main(){
     N = normalize(tx.zyx * tw.x + ty.xzy * tw.y + tz.xyz * tw.z);
     vec3 ta = texture2D(uRockA, P.zy).rgb * tw.x + texture2D(uRockA, P.xz).rgb * tw.y + texture2D(uRockA, P.xy).rgb * tw.z;
     alb *= ta / 0.76 * mix(0.6, 1.05, ax.w * tw.x + ay.w * tw.y + az.w * tw.z) * uRockTint;
+    // moss on what faces the sky, creeping further down the sides with uMoss (BotW's meadow boulders are green all
+    // over their tops); a ragged edge, thinner on the smooth faces than in the cracks
+    float mn = vnoise(vSP.xz * 1.3 + vSP.y * 0.7) * 0.6 + vnoise(vSP.xz * 4.3 + 2.1) * 0.4;
+    float moss = smoothstep(0.0, 0.22, up0 - mix(1.15, 0.0, uMoss) + (mn - 0.5) * 0.55 + (0.76 - dot(ta, vec3(0.333))) * 0.6) * min(1.0, uMoss * 2.5);
+    alb = mix(alb, vec3(0.34, 0.47, 0.2) * (0.78 + 0.45 * mn), moss * 0.92);
   } else if (vCard > 1.5) {
     // masonry: courses 0.55m high in world y, blocks ~1.1m along the face, staggered per course, each with its
     // own tone; joints and tones are filtered by the pixel footprint and fade to their average with distance
@@ -232,7 +238,7 @@ void main(){
     c = mix(c, vC * vec3(1.0, 0.72, 0.4) * (1.6 + 0.3 * sin(uTime * 2.3 + vSP.x * 3.1)), max(uNight, glow > 1.5 ? 0.55 : 0.0));
   }
   gl_FragColor = vec4(applyFog(c, vWP), alpha);
-}`, { uSwayAmp: { value: o.amp }, uSwayFreq: { value: o.freq }, uSharp: { value: o.sharp }, uTrans: { value: o.trans }, uThin: { value: o.thin || 0 }, uLeaf: { value: LEAF_TEX }, uA2C: A2C, uRockA: ROCK_A, uRockN: ROCK_N, uRockTint: ROCK_TINT, uBldA: BLD_A, uBldN: BLD_N },
+}`, { uSwayAmp: { value: o.amp }, uSwayFreq: { value: o.freq }, uSharp: { value: o.sharp }, uTrans: { value: o.trans }, uThin: { value: o.thin || 0 }, uLeaf: { value: LEAF_TEX }, uA2C: A2C, uRockA: ROCK_A, uRockN: ROCK_N, uRockTint: ROCK_TINT, uMoss: MOSS, uBldA: BLD_A, uBldN: BLD_N },
   { side: o.double ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: !!o.double, extensions: { derivatives: true, shaderTextureLOD: true } });
 
 // keyed by KINDS[kind].mat

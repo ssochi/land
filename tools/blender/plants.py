@@ -12,7 +12,8 @@
 #   crop.wheat        "BotW Tabantha Wheat Model": fat golden ears of chevron grains with a beard, nodding on their stalks
 #   crop.cabbage      a pale head in a bowl of broad, darker outer leaves
 # Everything is solid geometry in vertex colour (material "color"); the flower material draws both faces. _SWAY grows
-# with height. One level each (they are culled early); wheat has a lighter second level for whole fields.
+# with height. One level each (they are culled early), except the kinds scattered by the thousand (umbel, buttercup,
+# lupine, cabbage, wheat), which have a second level of 50–90 triangles for whole meadows and fields.
 #
 #   blender -b -P tools/blender/plants.py -- assets/plants.glb [preview.png]
 import bpy, math, random, sys, os

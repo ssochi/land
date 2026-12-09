@@ -33,11 +33,11 @@ defineScene((m) => {
 
   // 前景野花
   m.scatter('flower.buttercup', { count: 900, area: m.circle(-16, -10, 18), rules: { noise: { scale: 0.08, threshold: 0.45, seed: 2 } }, seed: 21 });
-  m.scatter('flower.poppy', { count: 120, area: m.circle(4, -8, 8), seed: 22 });
+  m.scatter('flower.poppy', { count: 40, area: m.circle(4, -8, 8), seed: 22 });
 
   m.grass({ center: [0, 0], radius: 175 });
 
-  m.env({ time: 0.36, wind: 0.35, fogDensity: 0.0026, haze: '#9fbccb', hazeFar: 0.5, snowLine: 400, valleyFog: { height: -22, thickness: 14, density: 0.012 }, clouds: 0.3 });
+  m.env({ time: 0.36, wind: 0.35, fogDensity: 0.0026, haze: '#b4cdd2', zenith: '#86b4cc', hazeFar: 0.5, moss: 0.9, snowLine: 400, valleyFog: { height: -22, thickness: 14, density: 0.012 }, clouds: 0.45 });
   m.camera('ref', { label: '对照机位', at: [-6, 2], eye: 3.6, look: [8, -46], lookEye: 3, fov: 50 });
   m.camera('wide', { label: '全景', at: [-40, 70], eye: 12, look: [10, -120], lookEye: 10 });
 });

@@ -324,7 +324,7 @@ def bush(i, seed):
 def pine(i, seed):
     """a conifer after BotW's (ref: refs/faron.png, the two spruces by the mossy boulders): a slender straight trunk,
     bare for its lowest quarter, under tiers of drooping, pointed skirts that shrink to a spire; needle sprays lie on
-    the skirts and stick out past their rims. Levels: every spray · one in three, larger · skirts only · every
+    the skirts and stick out past their rims. Levels: every spray (the skirts are hidden under them from close by) · one in six, larger · skirts only · every
     other skirt, evened out to six points (far forest)."""
     out = []
     dkA, dkB, tipc, under, bark = (lib.srgb(c) for c in ('#1f3a22', '#35592f', '#7f9d4a', '#243f2a', '#5a4332'))
@@ -367,7 +367,7 @@ def pine(i, seed):
             topc = lerp(dkA, dkB, 0.3 + 0.7 * u)
             off = lean * z0 + Vector((R.uniform(-0.5, 0.5) * Rr * 0.12, R.uniform(-0.5, 0.5) * Rr * 0.12, 0))
             star = [(rot + k / spikes * math.tau + R.uniform(-0.12, 0.12), Rr * R.uniform(0.75, 1.2), drop * R.uniform(0.75, 1.25), R.uniform(0.5, 0.85)) for k in range(spikes)]
-            cards = [(R.uniform(0, math.tau), Rr * (0.3 + 0.8 * math.sqrt(R.random())), R.uniform(0.2, 0.5), R.uniform(-0.5, 0.5), R.uniform(-0.5, 0.5), Rr * R.uniform(0.42, 0.62), R.uniform(0.85, 1.05)) for _ in range(spikes * 3)]
+            cards = [(R.uniform(0, math.tau), Rr * (0.3 + 0.8 * math.sqrt(R.random())), R.uniform(0.2, 0.5), R.uniform(-0.5, 0.5), R.uniform(-0.5, 0.5), Rr * R.uniform(0.42, 0.62), R.uniform(0.85, 1.05)) for _ in range(spikes * 6)]
             if lod == 3 and t % 2 and t < tiers - 1:        # the far forest keeps every other skirt, drawn deeper to close the gap
                 continue
             if lod == 3 and t < tiers - 1:
@@ -398,16 +398,16 @@ def pine(i, seed):
             if lod >= 2:
                 continue
             for c, (a, rad, down, nx, ny, sz, tone) in enumerate(cards):
-                if lod == 1 and c % 3:
+                if lod == 1 and c % 6:
                     continue
-                sz *= 1.5 if lod else 1.0
+                sz *= 1.6 if lod else 1.0
                 P = off + Vector((math.cos(a) * rad, math.sin(a) * rad, z0 - drop * (rad / Rr) * 0.8 + 0.14))
                 outd = Vector((math.cos(a), math.sin(a), -down)).normalized()
                 nrm = Vector((math.cos(a) * 0.5 + nx * 0.4, math.sin(a) * 0.5 + ny * 0.4, 0.85)).normalized()
                 ax = outd.cross(nrm).normalized()
                 base = P - outd * sz * 0.45
                 k = max(0.0, min(1.0, rad / Rr))
-                col = tuple(v * tone for v in lerp(topc, tipc, 0.15 + 0.5 * k))
+                col = tuple(v * tone for v in lerp(topc, tipc, 0.08 + 0.4 * k))
                 ids = [vert(base + ax * (x * sz * 0.6) + outd * (y * sz * 1.2), nrm, col, (0.5 + uu * 0.5, vv), 0.04 * y) for x, y, uu, vv in ((-1, 0, 0, 0), (1, 0, 1, 0), (1, 1, 1, 1), (-1, 1, 0, 1))]
                 faces.append(tuple(ids)); mats.append(1)
         name = f'tree.pine.{i}.lod{lod}'
