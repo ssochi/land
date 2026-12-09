@@ -72,6 +72,8 @@ void main(){
   vec3 dirt = texture2D(uDirtA, vWP.xz / 3.2).rgb * (0.92 + 0.16 * vnoise(vWP.xz * 0.35)) * mix(1.0, 1.08, smoothstep(0.7, 1.0, vPath));
   float cavD; vec3 Nd = triNormal(uDirtN, vWP, N, vec3(0.0, 1.0, 0.0), 1.0 / 3.2, 0.45, cavD);   // soft relief: a trodden track, not crazed mud
   dirt *= mix(0.86, 1.0, cavD);
+  // a village track is trodden turf more than bare sand: close to the grass in value, olive where grass still shows through
+  dirt = mix(dirt * vec3(0.8, 0.83, 0.74), base * vec3(1.02, 0.96, 0.8), 0.3 * (1.0 - smoothstep(0.75, 1.0, vPath)));
   base = mix(base, dirt, worn); N = normalize(mix(N, Nd, worn));
   // ploughed field: ridges and furrows along the field's direction (filtered so they fade, not alias, far away)
   float till = smoothstep(0.25, 0.7, vTill);

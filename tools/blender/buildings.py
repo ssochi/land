@@ -488,16 +488,39 @@ def lean_to(H, blk, f, a, w=3.2, d=2.0):
 
 
 def banner(H, blk, f, a, z, color):
+    """a shop's cloth hanging from a rod (TotK's East Wind, Ventest): a long narrow cloth with a forked tail, darker
+    bands across it near the rod and above the tail, and a pale round emblem"""
     kit = H.kit
     F = blk.face(f)
-    kit.add(bm_box(0.75, 0.05, 0.05), M['wood'], TIMBER, F @ at(a, 0.1, z), detail=False)
-    bm = bmesh.new()
-    rows = 6
-    grid = [[bm.verts.new((sx * 0.3, 0.12 + 0.03 * math.sin(k * 1.3), z - 0.03 - k * 1.9 / rows)) for sx in (-1, 1)] for k in range(rows + 1)]
-    for k in range(rows):
-        bm.faces.new((grid[k][0], grid[k][1], grid[k + 1][1], grid[k + 1][0]))
-    ob = kit.add(bm, M['color'], color, F @ at(a), uv=None, tone=0, smooth=True)
-    lib.set_float(ob, '_SWAY', lambda i, v: 0.3 * max(0.0, min(1.0, (z - v.co.z) / 1.9)))      # the cloth's free end moves most
+    L, hw, pale = 1.9, 0.27, srgb('#efe6c8')
+    band = tuple(c * 0.5 for c in color[:3]) + tuple(color[3:])                              # the bands are the cloth's own dye, darker
+    kit.add(bm_box(0.78, 0.05, 0.05), M['wood'], TIMBER, F @ at(a, 0.1, z), detail=False)
+    wave = lambda t: 0.12 + 0.035 * math.sin(t * 7.0) * t                                     # hangs flat at the rod, ripples lower down
+    sway = lambda i, v: 0.3 * max(0.0, min(1.0, (z - v.co.z) / L))                               # the cloth's free end moves most
+
+    def strip(t0, t1, col, x0=-hw, x1=hw, lift=0.0, rows=1):
+        bm = bmesh.new()
+        grid = [[bm.verts.new((x, wave(t0 + (t1 - t0) * k / rows) + lift, z - 0.03 - (t0 + (t1 - t0) * k / rows) * L)) for x in (x0, x1)] for k in range(rows + 1)]
+        for k in range(rows):
+            bm.faces.new((grid[k][0], grid[k][1], grid[k + 1][1], grid[k + 1][0]))
+        lib.set_float(kit.add(bm, M['color'], col, F @ at(a), uv=None, tone=0, smooth=True), '_SWAY', sway)
+
+    strip(0.0, 0.06, color)
+    strip(0.06, 0.13, band)
+    strip(0.13, 0.72, color, rows=4)
+    strip(0.72, 0.78, band)
+    strip(0.78, 0.84, color)
+    bm = bmesh.new()                                                                          # the forked tail
+    y0, y1 = wave(0.84), wave(1.0)
+    for sx in (-1, 1):
+        bm.faces.new([bm.verts.new(p) for p in ((sx * hw, y0, z - 0.03 - 0.84 * L), (0, y0, z - 0.03 - 0.84 * L), (0, y0, z - 0.03 - 0.9 * L), (sx * hw, y1, z - 0.03 - L))][::-sx])
+    lib.set_float(kit.add(bm, M['color'], color, F @ at(a), uv=None, tone=0, smooth=True), '_SWAY', sway)
+    bm = bmesh.new()                                                                          # the emblem: a pale disc
+    c = bm.verts.new((0, wave(0.42) + 0.006, z - 0.03 - 0.42 * L))
+    ring = [bm.verts.new((0.15 * math.cos(k * math.tau / 14), wave(0.42 - 0.08 * math.sin(k * math.tau / 14)) + 0.006, z - 0.03 - 0.42 * L + 0.15 * math.sin(k * math.tau / 14))) for k in range(14)]
+    for k in range(14):
+        bm.faces.new((c, ring[(k + 1) % 14], ring[k]))
+    lib.set_float(kit.add(bm, M['color'], pale, F @ at(a), uv=None, tone=0, smooth=True), '_SWAY', sway)
 
 
 def tower_square(H, m, s, height, pitch=66, base=2.2):

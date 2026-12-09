@@ -6,7 +6,7 @@ import { HZ_DIRS } from './horizon.js';
 
 const KEYS = [
   { elev: 0.14, az: -1.5, sun: [1.0, 0.74, 0.5], si: 1.3, zen: '#6a87c2', fog: '#efcfae', sky: [0.38, 0.40, 0.52], gnd: [0.25, 0.22, 0.18], fd: 0.0034 },
-  { elev: 0.95, az: -0.55, sun: [1.0, 0.95, 0.84], si: 1.26, zen: '#3f86d6', fog: '#cfe6f2', sky: [0.42, 0.45, 0.5], gnd: [0.26, 0.26, 0.21], fd: 0.0026 },
+  { elev: 0.95, az: -0.55, sun: [1.0, 0.95, 0.84], si: 1.26, zen: '#3f86d6', fog: '#cfe6f2', sky: [0.39, 0.45, 0.6], gnd: [0.28, 0.3, 0.2], fd: 0.0026 },
   { elev: 0.21, az: 0.55, sun: [1.0, 0.7, 0.45], si: 1.38, zen: '#5a86a8', fog: '#e9b78f', sky: [0.31, 0.33, 0.42], gnd: [0.21, 0.2, 0.16], fd: 0.0028 },
   // blue hour after sunset: the sun is below the horizon, a faint cool moonlight from the other side
   { elev: 0.32, az: 2.6, sun: [0.55, 0.64, 0.95], si: 0.22, zen: '#16233f', fog: '#3a4566', sky: [0.15, 0.18, 0.28], gnd: [0.07, 0.07, 0.09], fd: 0.003 }

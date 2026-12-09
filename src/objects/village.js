@@ -350,15 +350,15 @@ export function buildVillage(p, rep) {
     if (R() < 0.7) fenceAlong([...corners(fx, fz, w + 1.6, d + 1.6, r), corners(fx, fz, w + 1.6, d + 1.6, r)[0]], R() < 0.5 ? 'stone' : 'wood', [2]);
     fields.push(Object.assign(F, { crop, plants })); k++;
   }
-  // 10. trees: a few great old trees as landmarks by the plaza and the yards, the rest in clumps of two or three
+  // 10. trees: one to three great old trees as landmarks by the plaza and the yards, the rest in clumps of two or three
   // round the gaps and the edge (Hateno's trees stand in groups, not one per gap)
   let trees = 0;
   const nt = Math.round(p.houses * 0.9 * p.trees), placedT = [];
   const okTree = (tx, tz, m) => free(tx, tz, m) && !placedT.some(([x, z, s]) => Math.hypot(x - tx, z - tz) < 4.5 + s * 2) && !fields.some(F => rectsOverlap(F, { x: tx, z: tz, r: 0, w: 1, d: 1 }, 2));
-  for (let k = 0, tries = 0, heroes = Math.max(1, Math.round(nt * 0.12)); k < heroes && tries < 200; tries++) {
+  for (let k = 0, tries = 0, heroes = Math.max(1, Math.min(3, Math.round(nt * 0.08))); k < heroes && tries < 200; tries++) {
     const a = R() * 6.283, rr = (plaza ? plaza.radius : 6) + 5 + R() * rad * 0.5, tx = cx + Math.cos(a) * rr, tz = cz + Math.sin(a) * rr;
     if (!okTree(tx, tz, 5)) continue;
-    const s = 1.05 + R() * 0.3;
+    const s = 0.8 + R() * 0.2;
     placeKind('tree.big', tx, tz, { rotation: R() * 6.283, scale: s }); placedT.push([tx, tz, 2.5]); trees++; k++;
   }
   for (let tries = 0; trees < nt && tries < nt * 30; tries++) {
@@ -367,8 +367,9 @@ export function buildVillage(p, rep) {
     for (let j = 0; j < n && trees < nt; j++) {
       const tx = gx + (j ? (R() - 0.5) * 9 : 0), tz = gz + (j ? (R() - 0.5) * 9 : 0);
       if (j && !okTree(tx, tz, 2.5)) continue;
-      const u = R(), kind = u < 0.3 ? 'tree.big' : u < 0.8 ? 'tree.oak' : 'tree.birch';
-      placeKind(kind, tx, tz, { rotation: R() * 6.283, scale: kind === 'tree.big' ? 0.6 + R() * 0.25 : 0.8 + R() * 0.4 }); placedT.push([tx, tz, kind === 'tree.big' ? 1 : 0]); trees++;
+      // village trees are orchard-sized (TotK's Hateno: crowns about as wide as a cottage, a little taller than its ridge)
+      const u = R(), kind = u < 0.08 ? 'tree.big' : u < 0.8 ? 'tree.oak' : 'tree.birch';
+      placeKind(kind, tx, tz, { rotation: R() * 6.283, scale: kind === 'tree.big' ? 0.45 + R() * 0.15 : 0.75 + R() * 0.35 }); placedT.push([tx, tz, kind === 'tree.big' ? 1 : 0]); trees++;
     }
   }
   // 11. windmill on the highest open ground near the fields; signpost at the entrance

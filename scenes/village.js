@@ -25,7 +25,7 @@ defineScene((m) => {
   m.water.river([[-150, -120], [-112, -80], [-96, -30], [-102, 25], [-128, 75]], { width: 4.5, depth: 1.1, bank: 4 });
 
   // ── 村子 ──
-  const v = m.village({ center: [0, -8], radius: 68, houses: 18, style: 'mixed', gaps: 0.18, fields: 3, lanterns: 15, trees: 1.4, seed: 4 });
+  const v = m.village({ center: [0, -8], radius: 68, houses: 18, style: 'mixed', gaps: 0.18, fields: 3, lanterns: 15, trees: 2.4, seed: 4 });
   const pond = m.water.lake(-130, 85, { fill: 1.5, maxRadius: 34 });
   m.log(`${v.houses.length} 栋房屋 · 风车 ${v.windmill} · 池塘水位 ${pond ? pond.level : '-'}`);
 
@@ -44,8 +44,8 @@ defineScene((m) => {
   m.grass({ center: [0, -8], radius: 175 });
 
   // ── 环境：接近正午的阳光，空气通透、偏青（对着王国之泪的哈特诺村截图取的色） ──
-  m.env({ time: 0.62, sunTurn: -70, wind: 0.3, fogDensity: 0.0013, haze: '#cfe2ea', hazeFar: 0.5, clouds: 0.36, snowLine: 330, rock: '#d6d2c6',
-    grass: { root: '#4a6b30', mid: '#7fa24e', tipA: '#d3dd8c', tipB: '#b3cf6e' } });   // TotK's Hateno: cooler, greener lawns
+  m.env({ time: 0.62, sunTurn: -70, wind: 0.3, fogDensity: 0.0013, haze: '#cfe2ea', hazeFar: 0.5, clouds: 0.36, snowLine: 330, rock: '#aab1a8',
+    grass: { root: '#456a38', mid: '#76a05c', tipA: '#c6dc9c', tipB: '#a6cc84' } });   // TotK's Hateno: cooler, greener lawns
 
   // ── 镜头：从生成结果里取位置 ──
   const road = v.roads[0].points, hs = v.houses, h0 = hs[0], h1 = hs[Math.min(2, hs.length - 1)];
