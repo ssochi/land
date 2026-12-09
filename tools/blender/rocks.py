@@ -146,7 +146,7 @@ def main():
     args = lib.argv()
     out = args[0] if args else 'assets/rocks.glb'
     lib.reset()
-    ROCK = lib.material('rock', lib.srgb('#948a7c'))   # warm grey; the scene's rock tint (m.env rock) multiplies it
+    ROCK = lib.material('rock', lib.srgb('#7b7266'))   # warm grey; the scene's rock tint (m.env rock) multiplies it
     objs, firsts = [], {}
     for name, fn, seeds, levels in (('boulder', boulder, [11, 23, 37, 41], 3), ('cliff', outcrop, [5, 17, 29, 43], 3), ('pebble', pebble, [3, 8, 13], 1)):
         for i, s in enumerate(seeds):

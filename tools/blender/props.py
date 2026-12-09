@@ -22,7 +22,7 @@ import lib
 from lib import Kit, bm_box, bm_cyl, bm_lathe, at, along, srgb
 
 WOOD, WOOD_D, WOOD_PALE, WOOD_GREY = srgb('#b38d5c'), srgb('#6e5440'), srgb('#cdb893'), srgb('#8d7d6d')
-IRON, STRAW, ROPE, STONE = srgb('#3e3d42'), srgb('#d9bd6a'), srgb('#7a6648'), srgb('#9a9184')
+IRON, STRAW, ROPE, STONE = srgb('#3e3d42'), srgb('#d9bd6a'), srgb('#7a6648'), srgb('#7d7569')
 M = {}
 
 
@@ -194,7 +194,7 @@ def well(seed, i, lod):
         x = -1.3 + 2.6 * (b + 0.5) / nb
         over = R.uniform(-0.05, 0.08)
         a, c = Vector((x, py - 0.75, ph + 0.34)), Vector((x, py + 2.15 + over, ph + 0.34 - (2.9 + over) * math.tan(pitch)))
-        beam(kit, a, c, 2.6 / nb - 0.012, 0.035, WOOD_GREY, tone=0.12, up=(1, 0, 0))
+        beam(kit, a, c, 2.6 / nb - 0.012, 0.035, WOOD_GREY, tone=0.12)
     if i == 1:                                                 # a bucket on the rim
         kit.add(bm_cyl(0.13, 0.16, 0.26, 10), M['wood'], WOOD, at(0.55, 0.62, 0.9), uv='grain', detail=True)
     return kit.finish(f'well.{i}.lod{lod}', ao_dist=1.2, extras=dict(colliders=[0, 0, 1.25]))
