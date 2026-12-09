@@ -14,7 +14,8 @@ const KEYS = [
 
 // fogOverride: m.env({ fogDensity }) or null; fogBase: the density the frame loop applies;
 // haze: m.env({ haze }) colour blended into the time-of-day fog/horizon colour, or null
-export const atmosphere = { fogOverride: null, fogBase: 0.0034, haze: null };
+// sunTurn: m.env({ sunTurn }) in radians, the sun's whole path turned about the vertical (which side of the scene is lit)
+export const atmosphere = { fogOverride: null, fogBase: 0.0034, haze: null, sunTurn: 0 };
 const HAZE_MIX = 0.6;
 
 const _ca = new THREE.Color(), _cb = new THREE.Color();
@@ -34,7 +35,7 @@ function updateSunHorizon() {
 export function applyTOD(v) {
   v = Math.max(0, Math.min(1.25, v));
   const seg = v < 0.5 ? 0 : v < 1 ? 1 : 2, t = seg < 2 ? (v - seg * 0.5) / 0.5 : (v - 1) / 0.25, s = t * t * (3 - 2 * t), A = KEYS[seg], B = KEYS[seg + 1];
-  const elev = A.elev + (B.elev - A.elev) * s, az = A.az + (B.az - A.az) * s;
+  const elev = A.elev + (B.elev - A.elev) * s, az = A.az + (B.az - A.az) * s + atmosphere.sunTurn;
   U.uSunDir.value.set(Math.cos(elev) * Math.sin(az), Math.sin(elev), -Math.cos(elev) * Math.cos(az)).normalize();
   const sc = lerpA(A.sun, B.sun, s), si = A.si + (B.si - A.si) * s; U.uSunColor.value.setRGB(sc[0] * si, sc[1] * si, sc[2] * si);
   U.uZenith.value.copy(_ca.set(A.zen)).lerp(_cb.set(B.zen), s); U.uFogColor.value.copy(_ca.set(A.fog)).lerp(_cb.set(B.fog), s);

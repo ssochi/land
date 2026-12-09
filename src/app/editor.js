@@ -133,6 +133,7 @@ export function createEditor(renderer, canvas) {
   function applyEnv(E) {
     atmosphere.fogOverride = E.fogDensity;
     atmosphere.haze = E.haze ? new THREE.Color(E.haze) : null;
+    atmosphere.sunTurn = (E.sunTurn || 0) * Math.PI / 180;
     U.uHazeFar.value = E.hazeFar; U.uCloudCover.value = E.clouds; U.uGlare.value = E.glare; U.uToon.value = E.toon; U.uOutline.value = E.outline; U.uAO.value = E.ao;
     const vf = E.valleyFog || {};
     U.uVFog.value.set(vf.height != null ? vf.height : 0, vf.thickness || 12, E.valleyFog ? (vf.density != null ? vf.density : 0.02) : 0);

@@ -55,7 +55,7 @@ export const SCHEMA = {
     center: [XZ, [0, 0], ''], radius: [NUM, 80, ''], density: [NUM, 1, '密度倍率'], height: [NUM, 1, '草高倍率：1 是 0.2–0.7m 的草甸，2 左右是没膝的高草'],
     rules: [OBJ, {}, '同 scatter.rules'] } },
   env:       { phase: 'env', desc: '环境：时刻、风、雾、雪线、配色。', params: {
-    time: [NUM, 0.3, '0 清晨 · 0.5 正午 · 1 黄昏 · 1.25 入夜（窗户和灯笼亮起）'], wind: [NUM, 0.5, '0–1'], windDir: [XZ, [0.86, -0.48], ''],
+    time: [NUM, 0.3, '0 清晨 · 0.5 正午 · 1 黄昏 · 1.25 入夜（窗户和灯笼亮起）'], sunTurn: [NUM, 0, '太阳方位整体旋转（度）：决定场景哪一侧受光，0 为默认（正午太阳在 −z 偏西）'], wind: [NUM, 0.5, '0–1'], windDir: [XZ, [0.86, -0.48], ''],
     fogDensity: [NUM, null, '覆盖时刻预设的雾'], haze: [STR, null, '雾色（十六进制），与时刻预设混合：绿地偏青绿、荒地偏暖'],
     hazeFar: [NUM, 0.45, '远景雾化 0–1：越大，远山越像只剩轮廓的平面剪影'],
     valleyFog: [OBJ, null, '山谷雾层 {height: 雾顶高度米, thickness: 衰减厚度米, density}，低处出现成片飘动的雾'],
@@ -120,7 +120,7 @@ export const SIGS = {
   scatter: 'm.scatter(kind, { count, area, rules, scale, minSpacing, cluster, seed })  → { placed, requested, rejected, positions }',
   place: 'm.place(kind, x, z, { scale, rotation, variant })  → { x, y, z }',
   grass: 'm.grass({ center, radius, density, height, rules })',
-  env: 'm.env({ time, wind, windDir, fogDensity, haze, hazeFar, valleyFog, clouds, glare, toon, outline, ao, snowLine, streaks, pollen, rock, grass, water })',
+  env: 'm.env({ time, sunTurn, wind, windDir, fogDensity, haze, hazeFar, valleyFog, clouds, glare, toon, outline, ao, snowLine, streaks, pollen, rock, grass, water })',
   village: 'm.village({ center, radius, houses, style, gaps, roads, plaza, fields, fences, lanterns, props, trees, windmill, lawn, landmarks, seed })',
   building: 'm.building(x, z, { design, style, rotation, front, width, depth, floors, roof, roofShape, pitch, chimney, tower, towerShape, wings, dormers, pergola, deck, lean, sign, ivy, laundry, warp, banner, porch, tint, flatten, seed })',
   fence: 'm.fence(path, { style, gates })', field: 'm.field({ center, size, rotation, crop, fence, seed })',

@@ -117,7 +117,7 @@ defineScene((m) => {
 | 路 | `m.path(points, { width, flatten, wear })` → `{ length }` |
 | 物件 | `m.scatter(kind, { count, area, rules, cluster })`，`m.place(kind, x, z, { rotation, scale })` |
 | 村庄与建筑 | `m.village({ center, radius, houses, style, … })` → 房屋 / 道路 / 田地的位置，`m.building(x, z, { style, front, floors, tower, … })`，`m.fence(path, { style })`，`m.field({ center, size, crop })` |
-| 草与环境 | `m.grass(…)` `m.env({ time, wind, haze, hazeFar, valleyFog, clouds, glare, toon, outline, ao, snowLine, rock, … })` `m.camera(name, …)` |
+| 草与环境 | `m.grass(…)` `m.env({ time, sunTurn, wind, haze, hazeFar, valleyFog, clouds, glare, toon, outline, ao, snowLine, rock, … })` `m.camera(name, …)` |
 | 查询 | `m.heightAt` `m.slopeAt` `m.normalAt` `m.waterAt` `m.flowAt` `m.moistureAt` `m.sunAt` `m.noise` `m.random(seed)` |
 
 散布规则 `rules` 支持 `height`、`slope`、`waterDist`、`moisture`、`sun`、`canopy`（树荫，均为 `[min, max]`）和 `noise` 遮罩；水下和路面上不会放置。

@@ -324,6 +324,7 @@ export function buildVillage(p, rep) {
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.6, rr = plaza.radius + 0.6, lx = cx + Math.cos(a) * rr, lz = cz + Math.sin(a) * rr; if (roadDist(lx, lz) > 0.4) { placeKind('lantern', lx, lz, { rotation: -a }); lanterns++; } }
   }
   // 8. lanterns along the roads, alternating sides
+  const level = (x, z) => Math.max(Math.abs(heightAt(x + 0.8, z) - heightAt(x - 0.8, z)), Math.abs(heightAt(x, z + 0.8) - heightAt(x, z - 0.8))) < 0.7;   // not on a scarp
   if (p.lanterns > 0) for (const rd of roads) {
     const c = rd.curve; let acc = 0, side = 1;
     for (let i = 1; i < c.length - 1; i++) {
@@ -332,7 +333,7 @@ export function buildVillage(p, rep) {
       acc = 0; side = -side;
       const t = V2(c[i + 1].x - c[i - 1].x, c[i + 1].y - c[i - 1].y).normalize(), o = rd.width / 2 + 0.8;
       const lx = c[i].x - t.y * side * o, lz = c[i].y + t.x * side * o;
-      if (!lots.some(L => rectsOverlap(L.box, { x: lx, z: lz, r: 0, w: 0.3, d: 0.3 }, 0.6)) && waterLevelAt(lx, lz) == null && (!plaza || Math.hypot(lx - cx, lz - cz) > plaza.radius + 1)) {
+      if (!lots.some(L => rectsOverlap(L.box, { x: lx, z: lz, r: 0, w: 0.3, d: 0.3 }, 0.6)) && waterLevelAt(lx, lz) == null && level(lx, lz) && (!plaza || Math.hypot(lx - cx, lz - cz) > plaza.radius + 1)) {
         placeKind('lantern', lx, lz, { rotation: Math.atan2(t.y * side, -t.x * side) + Math.PI / 2 }); lanterns++;
       }
     }

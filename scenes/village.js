@@ -40,11 +40,11 @@ defineScene((m) => {
   m.scatter('reed', { count: 90, area: m.circle(-105, 20, 75), rules: { waterDist: [0.3, 3] }, minSpacing: 1.2, seed: 20 });
   m.scatter('rock.boulder', { count: 16, area: m.ring(0, -8, 60, 160), rules: { slope: [0.1, 0.7] }, scale: [0.6, 1.6], minSpacing: 10, seed: 21 });
   // 岩台陡坎边上的灌木，打破陡坎平直的边（王国之泪的哈特诺村，坎边总长着灌木）
-  m.scatter('bush', { count: 60, area: m.circle(0, -8, 80), rules: { slope: [0.3, 1.4] }, minSpacing: 2.2, seed: 25 });
+  m.scatter('bush', { count: 60, area: m.circle(0, -8, 80), rules: { slope: [0.25, 0.75] }, minSpacing: 2.2, seed: 25 });
   m.grass({ center: [0, -8], radius: 175 });
 
   // ── 环境：接近正午的阳光，空气通透、偏青（对着王国之泪的哈特诺村截图取的色） ──
-  m.env({ time: 0.62, wind: 0.3, fogDensity: 0.0013, haze: '#cfe2ea', hazeFar: 0.5, clouds: 0.45, snowLine: 330, rock: '#d2cfc4',
+  m.env({ time: 0.62, sunTurn: -70, wind: 0.3, fogDensity: 0.0013, haze: '#cfe2ea', hazeFar: 0.5, clouds: 0.36, snowLine: 330, rock: '#d6d2c6',
     grass: { root: '#4a6b30', mid: '#7fa24e', tipA: '#d3dd8c', tipB: '#b3cf6e' } });   // TotK's Hateno: cooler, greener lawns
 
   // ── 镜头：从生成结果里取位置 ──

@@ -60,40 +60,39 @@ void main(){
   gl_FragColor = vec4(c, clamp(h, 0.0, 1.0));
 }`;
 
-// Cliff: bedded limestone, as on the bluffs of TotK's Hateno (refs: "TotK Hateno Village", "TotK Silo"): beds
-// stacked in courses that wander a little, some two courses thick, each broken by joints into blocks that stand
-// more or less proud and tilt their own way; block edges are rounded and chipped, joints are soft dark seams, the
-// top edge of a block is worn light, and rain has drawn faint dark streaks down the face. v is up.
+// Cliff: a fractured limestone face, as on the bluffs of TotK's Hateno (refs: "TotK Hateno Village", "TotK Silo",
+// "TotK East Wind"): mostly upright fractures split the face into tall columns, each standing more or less proud
+// and tilted its own way; the columns break into smaller blocks here and there along hairline cracks; a few
+// wavering ledges run across, lit on top and undercut below; rain has drawn faint streaks down the face. v is up.
 const CLIFF = /* glsl */`
 void main(){
   vec2 uv = vUv;
-  const float ROWS = 6.0;
-  float y = uv.y * ROWS + (pfbm(uv * 3.0, 3.0) - 0.5) * 0.7;
-  float r = floor(y), fy = fract(y), row = mod(r, ROWS);
-  float mergeUp = step(0.62, h12(vec2(row, 4.4))), mergeDn = step(0.62, h12(vec2(mod(row - 1.0 + ROWS, ROWS), 4.4)));   // a bed two courses thick
-  float key = mergeDn > 0.5 ? mod(row - 1.0 + ROWS, ROWS) : row;                 // both courses of a thick bed share its joints
-  float n = 2.0 + floor(h12(vec2(key, 9.1)) * 3.0);
-  float x = uv.x * n + h12(vec2(key, 3.3)) + (pnoise(uv * 5.0 + key, 5.0) - 0.5) * 0.35;
-  float c = floor(x), fx = fract(x);
-  vec2 id = vec2(mod(c, n), key);
-  float dx = min(fx, 1.0 - fx) / n, dyT = (1.0 - fy) / ROWS, dyB = fy / ROWS;
-  if (mergeUp > 0.5) dyT = 1.0; if (mergeDn > 0.5) dyB = 1.0;
-  float d = min(dx, min(dyT, dyB));
-  float lump = pfbm(uv * 6.0 + 2.0, 6.0), grain = pfbm(uv * 26.0, 26.0), fine = pnoise(uv * 96.0, 96.0);
-  float chip = smoothstep(0.5, 0.72, pnoise(uv * 15.0 + id.x * 3.0, 15.0)) * (1.0 - smoothstep(0.0, 0.05, d));   // corners and edges knocked off
-  float face = pow(smoothstep(0.0, 0.03, d - chip * 0.02), 0.55);
-  float proud = h12(id + 5.0);
+  vec2 w = vec2(pfbm(uv * 3.0 + 1.7, 3.0), pfbm(uv * 3.0 + 5.2, 3.0)) - 0.5;
+  vec2 q = uv + w * 0.14;
+  // columns: tall cells split by the main, mostly upright fractures
+  vec2 rel, id; vec3 v = pvoro(q * vec2(6.0, 3.0), vec2(6.0, 3.0), rel, id);
+  float gap = v.y - v.x, proud = h12(id + 5.0);
   vec2 dir = h22(id + 3.1) * 2.0 - 1.0;
-  float tilt = dot(vec2(fx - 0.5, fy - 0.5), dir) * 0.22;
-  float h = face * (0.42 + 0.4 * proud + tilt) + (lump - 0.5) * 0.3 - chip * 0.12 + (grain - 0.5) * 0.12 + (fine - 0.5) * 0.03;
-  float seam = 1.0 - smoothstep(0.0, 0.028, d);
-  float worn = smoothstep(0.012, 0.0, dyT - 0.004) * 0.0 + (1.0 - smoothstep(0.004, 0.03, dyT)) * (1.0 - seam);   // the bed's upper edge, rounded by weather
+  // blocks: the columns break into smaller pieces, here and there
+  vec2 rel2, id2; vec3 v2 = pvoro(q * vec2(13.0, 8.0) + w * 1.2, vec2(13.0, 8.0), rel2, id2);
+  float gap2 = v2.y - v2.x, seen = smoothstep(0.3, 0.62, pnoise(q * 7.0 + 4.0, 7.0));
+  vec2 dir2 = h22(id2 + 7.7) * 2.0 - 1.0;
+  // ledges: three wavering breaks across the face, lit on top, undercut below
+  float ly = uv.y * 3.0 + (pfbm(uv * 4.0 + 9.0, 4.0) - 0.5) * 0.55, fl = fract(ly);
+  float ledge = smoothstep(0.42, 0.7, pnoise(vec2(uv.x * 5.0, floor(ly) * 1.7 + 0.5), 5.0));   // each runs for a stretch, then dies out
+  float under = (1.0 - smoothstep(0.0, 0.06, 1.0 - fl)) * ledge, top = (1.0 - smoothstep(0.0, 0.05, fl)) * ledge;
+  float lump = pfbm(uv * 6.0 + 2.0, 6.0), grain = pfbm(uv * 26.0, 26.0), fine = pnoise(uv * 96.0, 96.0);
+  float bevel = smoothstep(0.0, 0.22, gap), bevel2 = mix(1.0, smoothstep(0.0, 0.12, gap2), seen);
+  float h = bevel * (0.4 + 0.34 * proud + dot(rel, dir) * 0.45) * (0.82 + 0.18 * bevel2) + dot(rel2, dir2) * 0.22 * seen
+          + (lump - 0.5) * 0.3 + (grain - 0.5) * 0.12 + (fine - 0.5) * 0.03 - under * 0.2 + top * 0.08;
+  float crack = 1.0 - smoothstep(0.0, 0.045, gap), crack2 = (1.0 - smoothstep(0.0, 0.035, gap2)) * seen;
   float streak = smoothstep(0.45, 0.8, pnoise(vec2(uv.x * 22.0, 0.5), 22.0) * 0.6 + pnoise(vec2(uv.x * 7.0, 3.5), 7.0) * 0.4);
-  vec3 col = mix(vec3(0.7, 0.68, 0.64), vec3(0.9, 0.88, 0.83), proud * 0.45 + lump * 0.55);
-  col *= 1.0 - seam * 0.34;
-  col *= 1.0 + worn * 0.09;
-  col *= 1.0 - streak * 0.1 * (0.4 + 0.6 * fy);
-  col *= 0.92 + 0.16 * grain + (fine - 0.5) * 0.08;
+  vec3 col = mix(vec3(0.72, 0.7, 0.66), vec3(0.93, 0.91, 0.86), proud * 0.35 + lump * 0.65);
+  col *= 0.95 + 0.1 * h12(id2 + 2.3) * seen;
+  col *= (1.0 - crack * 0.42) * (1.0 - crack2 * 0.26) * (1.0 - under * 0.3);
+  col *= 1.0 + top * 0.1 + (1.0 - smoothstep(0.04, 0.2, gap)) * (1.0 - crack) * 0.06;   // worn, lighter edges
+  col *= 1.0 - streak * 0.09;
+  col *= 0.93 + 0.14 * grain + (fine - 0.5) * 0.07;
   gl_FragColor = vec4(col, clamp(h, 0.0, 1.0));
 }`;
 

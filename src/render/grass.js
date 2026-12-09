@@ -59,6 +59,7 @@ void main(){
   float rank = mix(uLod.y, uLod.z, h1.z);
   float vis = clamp((keep - rank) / (rank * 0.4), 0.0, 1.0)      // thinned out with distance
             * clamp((F.y - h1.w) / 0.05, 0.0, 1.0)                 // sparse where the field is sparse
+            * smoothstep(0.7, 0.84, gN.y)                           // none on a scarp's face (the field's density is interpolated across it)
             * (1.0 - smoothstep(uRange.y, uRange.z, dist));        // end of the grass range
   if (vis < 0.02) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   float widen = min(inversesqrt(keep), 18.0), clump = grassClump(xz);

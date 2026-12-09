@@ -10,18 +10,18 @@ import { SHADOW, REFLECT } from './layers.js';
 import GRASS_TONE from './shaders/grass-tone.glsl.js';
 
 export const terrainMat = mat(`
-attribute float aWear; attribute float aShore; attribute float aDepth; attribute float aCover; attribute float aOcc; attribute float aHide; attribute float aForest; attribute float aFlowN; attribute float aPath; attribute float aTill; attribute float aTillDir;
-varying vec3 vWP; varying vec3 vN; varying float vWear; varying float vShore; varying float vDepth; varying float vCover; varying float vOcc; varying float vForest; varying float vFlowN; varying float vPath; varying float vTill; varying vec2 vTillDir;
+attribute float aWear; attribute float aShore; attribute float aDepth; attribute float aCover; attribute float aOcc; attribute float aHide; attribute float aForest; attribute float aFlowN; attribute float aPath; attribute float aTill; attribute float aTillDir; attribute float aScarp; attribute float aRise;
+varying float vScarp; varying float vRise; varying vec3 vWP; varying vec3 vN; varying float vWear; varying float vShore; varying float vDepth; varying float vCover; varying float vOcc; varying float vForest; varying float vFlowN; varying float vPath; varying float vTill; varying vec2 vTillDir;
 void main(){
   vForest = aForest; vFlowN = aFlowN; vPath = aPath; vTill = aTill; vTillDir = vec2(cos(aTillDir), sin(aTillDir));
   vec3 p = position; p.y -= aHide * 8.0;
   vec4 w = modelMatrix * vec4(p, 1.0);
-  vWP = w.xyz; vN = normal; vWear = aWear; vShore = aShore; vDepth = aDepth; vCover = aCover; vOcc = aOcc;
+  vWP = w.xyz; vN = normal; vScarp = aScarp; vRise = aRise; vWear = aWear; vShore = aShore; vDepth = aDepth; vCover = aCover; vOcc = aOcc;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`, `
 uniform vec3 uRoot, uMid, uTipA, uTipB, uSand, uRockTint; uniform float uSnowLine;
 uniform sampler2D uRockA, uRockN, uSwardA, uSwardN, uDirtA, uDirtN;   // baked by src/render/texgen.js
-varying vec3 vWP; varying vec3 vN; varying float vWear; varying float vShore; varying float vDepth; varying float vCover; varying float vOcc; varying float vForest; varying float vFlowN; varying float vPath; varying float vTill; varying vec2 vTillDir;
+varying float vRise; varying float vScarp; varying vec3 vWP; varying vec3 vN; varying float vWear; varying float vShore; varying float vDepth; varying float vCover; varying float vOcc; varying float vForest; varying float vFlowN; varying float vPath; varying float vTill; varying vec2 vTillDir;
 ${GRASS_TONE}
 // triplanar value noise: world-space detail that does not stretch down cliff faces
 float triN(vec3 p, vec3 w) { return vnoise(p.zy) * w.x + vnoise(p.xz) * w.y + vnoise(p.xy) * w.z; }
@@ -87,7 +87,15 @@ void main(){
   float wear = clamp(vWear, -2.0, 3.0);
   // rock: chunky facets with dark cracks, irregular warped strata, vertical weathering streaks, warm grey-beige
   // stone with lichen; strata widen with distance so they do not alias
-  float rockAmt = smoothstep(0.34, 0.56, slope + clamp(wear, 0.0, 3.0) * 0.06 - clamp(-wear, 0.0, 2.0) * 0.08 + (n1 - 0.5) * 0.16);
+  // the turf ends at the lip in a crisp, ragged line (TotK's bluffs: grass sits on the rock like a cap)
+  // (vRise: 0 at the foot of the local relief, 1 at its top); at the foot the turf creeps up the rock softly
+  float lip = smoothstep(0.45, 0.8, vRise) * near, rk = slope + clamp(wear, 0.0, 3.0) * 0.06 - clamp(-wear, 0.0, 2.0) * 0.08 + (n1 - 0.5) * 0.16 + (vnoise(vWP.xz * 1.1 + vWP.y * 0.7) - 0.5) * 0.1 * lip;
+  float rockAmt = smoothstep(mix(0.34, 0.41, lip), mix(0.56, 0.49, lip), rk);
+  // bare rock needs a scarp of some height: a knee-high bank or the lip of a levelled yard stays turf and earth
+  // (vScarp: metres of relief within a few paces, src/render/terrain-mesh.js scarpField)
+  float tall = smoothstep(1.3, 2.8, vScarp + (n1 - 0.5) * 0.8), bank = rockAmt * (1.0 - tall);
+  rockAmt *= tall;
+  base = mix(base, dirt * vec3(0.9, 0.88, 0.84), bank * 0.55 * smoothstep(0.35, 0.6, vnoise(vWP.xz * 0.6 + 5.0) + bank * 0.3));   // an earth bank, turf hanging over it in patches
   float alpine = smoothstep(125.0, 215.0, alt + (n1 - 0.5) * 50.0) * (1.0 - wet * 0.75);
   rockAmt = max(rockAmt, alpine * 0.62);
   vec3 rock = vec3(0.0);
@@ -99,7 +107,10 @@ void main(){
     // 8m tile for fractures you see up close, 38m tile for the big slabs and crevices that shape a whole cliff
     vec3 n1 = triNormal(uRockN, vWP, Ng, tw, 1.0 / 8.0, 0.8, c1), n2 = triNormal(uRockN, vWP + 11.0, Ng, tw, 1.0 / 38.0, 1.6, c2);
     vec3 Nrock = normalize(n1 + n2 - Ng);
-    vec3 alb = triT(uRockA, vWP, tw, 1.0 / 8.0).rgb * 0.5 + triT(uRockA, vWP + 11.0, tw, 1.0 / 38.0).rgb * 0.5;
+    // close by, the small tile carries the face and a finer one adds grain; far off, the big slabs take over
+    float big = mix(0.28, 0.5, smoothstep(8.0, 50.0, dist)), fineK = 0.3 * (1.0 - smoothstep(6.0, 22.0, dist));
+    vec3 alb = triT(uRockA, vWP, tw, 1.0 / 8.0).rgb * (1.0 - big) + triT(uRockA, vWP + 11.0, tw, 1.0 / 38.0).rgb * big;
+    if (fineK > 0.0) alb *= mix(vec3(1.0), triT(uRockA, vWP + 5.0, tw, 1.0 / 2.3).rgb / 0.8, fineK);
     vec3 tint = mix(vec3(0.95, 0.8, 0.7), vec3(1.05, 0.93, 0.83), triN(vWP * 0.03 + 4.0, tw));
     tint = mix(tint, vec3(0.8, 0.8, 0.78), smoothstep(0.55, 0.75, triN(vWP * 0.012 + 8.0, tw)) * 0.5);
     tint = mix(tint, vec3(0.95, 0.78, 0.55), smoothstep(0.6, 0.8, triN(vWP * 0.02 + 2.0, tw)) * 0.3);
@@ -159,6 +170,23 @@ function crag(G, pos, heights) {
   }
 }
 
+// relief around each vertex: highest minus lowest ground within r metres (a separable max/min filter), and where
+// the vertex stands in that range (0 foot, 1 top)
+function scarpField(G, heights, r) {
+  const n = G.n, w = Math.max(1, Math.round(r / G.step)), hi = new Float32Array(n * n), lo = new Float32Array(n * n), out = new Float32Array(n * n), rise = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    let a = -Infinity, b = Infinity;
+    for (let d = Math.max(0, i - w); d <= Math.min(n - 1, i + w); d++) { const h = heights[j * n + d]; if (h > a) a = h; if (h < b) b = h; }
+    hi[j * n + i] = a; lo[j * n + i] = b;
+  }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    let a = -Infinity, b = Infinity;
+    for (let d = Math.max(0, j - w); d <= Math.min(n - 1, j + w); d++) { if (hi[d * n + i] > a) a = hi[d * n + i]; if (lo[d * n + i] < b) b = lo[d * n + i]; }
+    out[j * n + i] = a - b; rise[j * n + i] = (heights[j * n + i] - b) / Math.max(a - b, 0.3);
+  }
+  return { scarp: out, rise };
+}
+
 function gridGeometry(G, heights, extras) {
   const n = G.n, pos = new Float32Array(n * n * 3);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i; pos[k * 3] = G.x(i); pos[k * 3 + 1] = heights[k]; pos[k * 3 + 2] = G.x(j); }
@@ -180,7 +208,8 @@ export function buildTerrainMeshes(group, B) {
   for (let k = 0; k < nD * nD; k++) { shore[k] = WDIST[k]; depth[k] = WATER[k] > -1e8 ? Math.max(0, WATER[k] - B[k]) : 0; }
   // fold FAR-grid fields into the DETAIL mesh across the seam
   for (let j = 0; j < nD; j++) for (let i = 0; i < nD; i++) { const x = DETAIL.x(i), z = DETAIL.x(j), w = detailW(x, z), k = j * nD + i; dWear[k] = DETAIL.wear[k] + FAR.sample(x, z, FAR.wear) * (1 - w); FOREST_D[k] = Math.max(FOREST_D[k], FAR.sample(x, z, FOREST_F) * (1 - w)); flowAttr[k] = FLOW_D[k] * w + FAR.sample(x, z, FLOW_F) * (1 - w); }
-  const detailMesh = new THREE.Mesh(gridGeometry(DETAIL, B, { aWear: dWear, aShore: shore, aDepth: depth, aCover: COVER, aOcc: OCC, aHide: hide, aForest: FOREST_D, aFlowN: flowAttr, aPath: PATH, aTill: TILL, aTillDir: TILL_DIR }), terrainMat);
+  const relief = scarpField(DETAIL, B, 3.5);
+  const detailMesh = new THREE.Mesh(gridGeometry(DETAIL, B, { aWear: dWear, aShore: shore, aDepth: depth, aCover: COVER, aOcc: OCC, aHide: hide, aForest: FOREST_D, aFlowN: flowAttr, aPath: PATH, aTill: TILL, aTillDir: TILL_DIR, aScarp: relief.scarp, aRise: relief.rise }), terrainMat);
   detailMesh.layers.enable(SHADOW); detailMesh.layers.enable(REFLECT);
   group.add(detailMesh);
   // FAR vertices well inside DETAIL are sunk 8m (aHide) so they never poke through
@@ -189,6 +218,6 @@ export function buildTerrainMeshes(group, B) {
     const x = FAR.x(i), z = FAR.x(j), din = Math.min(x - DETAIL.min, DETAIL.min + DETAIL.size - x, z - DETAIL.min, DETAIL.min + DETAIL.size - z);
     fHide[j * nF + i] = din > FAR.step * 1.6 ? 1 : 0;
   }
-  const farMesh = new THREE.Mesh(gridGeometry(FAR, FAR.h, { aWear: FAR.wear, aShore: fShore, aDepth: fZero, aCover: fZero, aOcc: fZero, aHide: fHide, aForest: FOREST_F, aFlowN: FLOW_F, aPath: fZero, aTill: fZero, aTillDir: fZero }), farTerrainMat);
+  const farMesh = new THREE.Mesh(gridGeometry(FAR, FAR.h, { aWear: FAR.wear, aShore: fShore, aDepth: fZero, aCover: fZero, aOcc: fZero, aHide: fHide, aForest: FOREST_F, aFlowN: FLOW_F, aPath: fZero, aTill: fZero, aTillDir: fZero, aScarp: new Float32Array(nF * nF).fill(99), aRise: fZero }), farTerrainMat);
   farMesh.layers.enable(REFLECT); group.add(farMesh);
 }

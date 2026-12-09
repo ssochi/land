@@ -9,7 +9,10 @@ varying vec3 vDir;
 float fbm5(vec2 p){ float v=0.0,a=0.5; for(int i=0;i<5;i++){ v+=a*vnoise(p); p=p*2.07+vec2(11.3,3.9); a*=0.5; } return v; }
 void main(){
   vec3 d = normalize(vDir); float e = d.y;
-  vec3 col = mix(uFogColor, uZenith, pow(smoothstep(-0.02, 0.62, e), 0.75));
+  // pale at the horizon, then quickly a clear, saturated light blue (leaning cyan by day, as in BotW/TotK's skies),
+  // deepening to the zenith colour overhead
+  vec3 mid = mix(uFogColor, uZenith, 0.55); mid = max(mix(vec3(dot(mid, vec3(0.299, 0.587, 0.114))), mid, 1.5), 0.0) * mix(vec3(1.0), vec3(1.08, 1.17, 1.04), 1.0 - uNight);
+  vec3 col = mix(mix(uFogColor, mid, smoothstep(-0.01, 0.14, e)), uZenith, pow(smoothstep(0.08, 0.7, e), 0.8));
   float sd = max(dot(d, uSunDir), 0.0);
   col += uSunColor * (pow(sd, 4.0) * 0.16 * uGlare + pow(sd, 10.0) * 0.28 + pow(sd, 90.0) * 0.4);
   float cov = 0.0;
@@ -21,7 +24,7 @@ void main(){
     // edges soft and broken up by the detail octaves
     float raw = fbm5(uv * 0.33) * 0.8 + detail * 0.2;
     float th = mix(0.66, 0.44, uCloudCover);
-    cov = smoothstep(th, th + 0.16, raw) * smoothstep(0.05, 0.26, e);   // none low on the horizon, where the projection would smear them into streaks
+    cov = smoothstep(th, th + 0.16, raw) * smoothstep(0.1, 0.4, e);   // none low on the horizon, where the projection would smear them into streaks
     float toward = fbm5((uv + uSunDir.xz * 0.35) * 0.33) * 0.8 + detail * 0.2;
     float lit = smoothstep(0.2, 0.8, clamp(0.6 + (raw - toward) * 6.0, 0.0, 1.0));
     vec3 shade = mix(mix(uZenith, vec3(1.0), 0.62), uFogColor, smoothstep(0.25, 0.0, e) * 0.5);   // the shaded side: pale blue-white, never grey
