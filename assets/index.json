@@ -1,8 +1,10 @@
 {
  "files": [
   "buildings.glb",
+  "plants.glb",
   "props.glb",
   "rocks.glb",
+  "ruins.glb",
   "trees.glb"
  ]
 }
