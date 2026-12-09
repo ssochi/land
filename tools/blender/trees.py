@@ -232,6 +232,38 @@ def leaf_mesh(name, data, mat):
     return ob
 
 
+def leaf_blobs(sk, S, name, mat):
+    """the far level's foliage: every lobe as a squashed 42-vertex ball in the same colours (material "foliage": no
+    alpha, lit like leaves), a little larger than the lobe so the crown keeps its mass and outline"""
+    centre, crad, top = crown_extent(sk)
+    low = min(c.z - r for c, r, d in sk.lobes)
+    dark, mid, light = (lib.srgb(c) for c in S['leaf'])
+    bm = bmesh.new()
+    cols, nrms, sways = [], [], []
+    for li, (c, r, depth) in enumerate(sk.lobes):
+        RL = random.Random(li * 977 + 13)
+        hue = RL.uniform(0.9, 1.08)
+        made = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0)
+        for v in made['verts']:
+            d = v.co.copy()
+            p = c + Vector((d.x * r * 1.12, d.y * r * 1.12, d.z * r * 0.95 * S.get('flat', 0.8) + r * 0.1))
+            v.co = p
+            nn = (d * 0.55 + (p - centre).normalized() * 0.45 + UP * 0.25).normalized()
+            h = max(0.0, min(1.0, (p.z - low) / max(1e-3, top - low)))
+            o = max(0.0, min(1.0, (p - centre).length / crad))
+            t = max(0.0, min(1.0, 0.25 + 0.45 * nn.z + 0.3 * o + 0.25 * (h - 0.5)))
+            col = lerp(dark, mid, min(1.0, t * 2)) if t < 0.5 else lerp(mid, light, (t - 0.5) * 2)
+            cols.append(tuple(min(1.0, x * hue * 0.92) for x in col))
+            nrms.append(nn)
+            sways.append(S['sway'] * (max(0.0, p.z) / top) ** 1.7 + 0.04 * Vector((p.x, p.y, 0)).length / crad)
+    bm.verts.index_update()
+    ob = lib.new_object(name, bm, mat)
+    ob.data.normals_split_custom_set_from_vertices(nrms)
+    lib.set_color(ob, cols)
+    lib.set_float(ob, '_SWAY', sways)
+    return ob
+
+
 def tree(kind, i, seed, S):
     out = []
     for lod, (share, grow_k, depth, minr, subdiv, ratio) in enumerate(S['lods']):   # ratio: wood triangle budget
@@ -251,8 +283,10 @@ def tree(kind, i, seed, S):
             lib.set_float(wood, '_SWAY', lambda k, v: S['sway'] * (max(0.0, v.co.z) / top) ** 1.7 + 0.02 * Vector((v.co.x, v.co.y, 0)).length / crad)
             # zero normals on the wood are fine; uv unused
             parts.append(wood)
-        leaves = leaf_mesh(name + '.leaf', leaf_cards(sk, S, random.Random(seed + 1), share, grow_k), LEAF)
-        parts.append(leaves)
+        if share > 0:
+            parts.append(leaf_mesh(name + '.leaf', leaf_cards(sk, S, random.Random(seed + 1), share, grow_k), LEAF))
+        else:
+            parts.append(leaf_blobs(sk, S, name + '.leaf', FOLIAGE))
         ob = lib.join(parts, name)
         out.append(ob)
     return out
@@ -260,28 +294,28 @@ def tree(kind, i, seed, S):
 
 OAK = dict(seg=0.5, r0=0.52, taper=0.74, tip=0.035, trunk=2.7, lean=0.07, wobble=0.12, jitter=0.11, tropism=0.07, roots=5, lobe=1.9, cards=14, leafsize=1.15, flat=0.75,
            levels=[dict(count=4, angle=math.radians(58), len=4.3, forks=2), dict(angle=math.radians(42), len=0.6, forks=2), dict(angle=math.radians(45), len=0.6, forks=0)],
-           bark=('#4a3f33', '#74654f'), moss=0.55, leaf=('#234a22', '#42742b', '#7fa63c'), sway=0.5,
-           lods=[(1.0, 1.0, 9, 0.0, 1, 2600), (0.45, 1.45, 2, 0.06, 0, 700), (0.2, 2.1, 1, 0.1, 0, 220)])
+           bark=('#4a3f33', '#74654f'), moss=0.55, leaf=('#1d4020', '#356426', '#6f983a'), sway=0.5,
+           lods=[(1.0, 1.0, 9, 0.0, 1, 2600), (0.65, 1.22, 2, 0.06, 0, 700), (0, 0, 1, 0.1, 0, 220)])
 BIG = dict(OAK, r0=0.85, trunk=3.3, taper=0.78, roots=6, lobe=2.3, cards=15, leafsize=1.15, tropism=0.04, flat=0.6,
            levels=[dict(count=5, angle=math.radians(68), len=6.4, forks=3), dict(angle=math.radians(40), len=0.55, forks=2), dict(angle=math.radians(45), len=0.55, forks=0)],
-           lods=[(1.0, 1.0, 9, 0.0, 1, 3600), (0.45, 1.45, 2, 0.08, 0, 900), (0.2, 2.1, 1, 0.14, 0, 280)])
+           lods=[(1.0, 1.0, 9, 0.0, 1, 3600), (0.65, 1.22, 2, 0.08, 0, 900), (0, 0, 1, 0.14, 0, 280)])
 BIRCH = dict(seg=0.45, r0=0.17, taper=0.8, tip=0.02, trunk=3.2, leader=5.6, lean=0.04, wobble=0.035, jitter=0.1, tropism=-0.02, roots=0, lobe=0.95, cards=9, leafsize=1.15, flat=1.0,
              levels=[dict(count=0, angle=math.radians(58), len=1.9, forks=1), dict(angle=math.radians(40), len=0.6, forks=0)],
-             bark=('#cfcabb', '#e6e2d4', '#3a342e'), moss=0.0, leaf=('#2f5c25', '#5a8c34', '#9cc052'), sway=0.75,
-             lods=[(1.0, 1.0, 9, 0.0, 1, 1400), (0.5, 1.4, 2, 0.02, 0, 420), (0.22, 2.0, 1, 0.03, 0, 140)])
+             bark=('#cfcabb', '#e6e2d4', '#3a342e'), moss=0.0, leaf=('#28501f', '#4a7a2c', '#8cb048'), sway=0.75,
+             lods=[(1.0, 1.0, 9, 0.0, 1, 1400), (0.65, 1.22, 2, 0.02, 0, 420), (0, 0, 1, 0.03, 0, 140)])
 
-BARK = LEAF = None
+BARK = LEAF = FOLIAGE = None
 
 
 def bush(i, seed):
     out = []
-    for lod, (share, grow_k) in enumerate(((1.0, 1.0), (0.45, 1.45))):
+    for lod, (share, grow_k) in enumerate(((1.0, 1.0), (0.6, 1.25))):
         R = random.Random(seed)
         sk = Skeleton()
         for k in range(R.randint(5, 7)):
             a, d = R.uniform(0, math.tau), R.uniform(0.0, 0.75)
             sk.lobes.append((Vector((math.cos(a) * d, math.sin(a) * d, R.uniform(0.35, 0.8))), R.uniform(0.5, 0.75), 1))
-        S = dict(cards=8, leafsize=1.3, flat=0.9, leaf=('#214820', '#3f6f2a', '#789f3a'), sway=0.25)
+        S = dict(cards=8, leafsize=1.3, flat=0.9, leaf=('#1c3e1f', '#336026', '#6a9238'), sway=0.25)
         ob = leaf_mesh(f'bush.{i}.lod{lod}', leaf_cards(sk, S, random.Random(seed + 1), share, grow_k), LEAF)
         out.append(ob)
     return out
@@ -392,11 +426,11 @@ def pine(i, seed):
 
 
 def main():
-    global BARK, LEAF
+    global BARK, LEAF, FOLIAGE
     args = lib.argv()
     out = args[0] if args else 'assets/trees.glb'
     lib.reset()
-    BARK, LEAF = lib.material('bark'), lib.material('leaf')
+    BARK, LEAF, FOLIAGE = lib.material('bark'), lib.material('leaf'), lib.material('foliage')
     objs, firsts = [], {}
     only = os.environ.get('ONLY')
     for kind, S, seeds in (('tree.oak', OAK, [3, 14, 27]), ('tree.big', BIG, [6, 19]), ('tree.birch', BIRCH, [2, 9, 21])):

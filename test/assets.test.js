@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseGLB } from '../src/objects/glb.js';
 import { registerGLB, resetAssets, assetGeo, assetVariants, assetLevels, assetKinds } from '../src/objects/assets.js';
 import { KINDS, kindGeo, lodLevels } from '../src/objects/kinds.js';
+import { packGLB } from '../tools/glb-pack.mjs';
 
 const ASSETS = fileURLToPath(new URL('../assets/', import.meta.url));
 
@@ -96,4 +97,19 @@ test('every pack in assets/index.json loads: known kinds, enough LOD levels, san
     }
   }
   resetAssets();
+});
+
+test('packGLB quantizes a .glb without changing what it reads back as', () => {
+  const pos = new Float32Array([0, 0, 0, 2, 0, 0, 0, 3, 0, 2, 3, -1]), idx = new Uint16Array([0, 1, 2, 2, 1, 3]);
+  const src = glb([{ name: 'tree.oak.0.lod0', pos, idx, material: 'leaf', color: [0.5, 0.6, 0.7, 1], node: { translation: [1, 0, 0] },
+    attrs: { NORMAL: [new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0]), 'VEC3'], _SWAY: [new Float32Array([0, 0.25, 0.5, 1]), 'SCALAR'], TEXCOORD_0: [new Float32Array([0, 0, 0.5, 0, 0, 1, 0.5, 1]), 'VEC2'] } }]);
+  const packed = packGLB(src);
+  assert.ok(packed.byteLength % 4 === 0);
+  const a = parseGLB(src)[0].primitives[0], b = parseGLB(packed.buffer)[0].primitives[0];
+  assert.deepEqual([...b.index], [...a.index]);
+  for (const k of ['POSITION', 'NORMAL', '_SWAY', 'TEXCOORD_0']) {
+    assert.equal(b.attributes[k].array.length, a.attributes[k].array.length, k);
+    a.attributes[k].array.forEach((v, i) => assert.ok(Math.abs(v - b.attributes[k].array[i]) < 0.01, `${k}[${i}]: ${v} vs ${b.attributes[k].array[i]}`));
+  }
+  assert.equal(b.material.name, 'leaf'); assert.deepEqual(b.material.color, [0.5, 0.6, 0.7, 1]);
 });

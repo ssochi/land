@@ -12,11 +12,14 @@ export function packGLB(buf) {
   const matIndex = new Map();
   // one accessor in its own buffer view; elements padded to 4 bytes, as vertex attributes must be
   const accessor = (T, comp, type, size, count, fill, extra = {}) => {
-    const w = T.BYTES_PER_ELEMENT, stride = Math.ceil(size * w / 4) * 4, bytes = new Uint8Array(count * stride), dv = new DataView(bytes.buffer);
+    // vertex attributes: each element padded to a multiple of 4 bytes (the view's byteStride says so); indices are
+    // packed tight, and the view is padded to 4 bytes at its end
+    const w = T.BYTES_PER_ELEMENT, stride = extra.index ? w : Math.ceil(size * w / 4) * 4;
+    const bytes = new Uint8Array(Math.ceil(count * stride / 4) * 4), dv = new DataView(bytes.buffer);
     const set = T === Float32Array ? (o, v) => dv.setFloat32(o, v, true)
       : { 1: (o, v) => (T === Int8Array ? dv.setInt8(o, v) : dv.setUint8(o, v)), 2: (o, v) => (T === Int16Array ? dv.setInt16(o, v, true) : dv.setUint16(o, v, true)), 4: (o, v) => dv.setUint32(o, v, true) }[w];
     for (let e = 0; e < count; e++) for (let c = 0; c < size; c++) set(e * stride + c * w, fill(e, c));
-    json.bufferViews.push(Object.assign({ buffer: 0, byteOffset: off, byteLength: bytes.length }, extra.index ? {} : { byteStride: stride }));
+    json.bufferViews.push(Object.assign({ buffer: 0, byteOffset: off, byteLength: count * stride }, extra.index ? {} : { byteStride: stride }));
     chunks.push(bytes); off += bytes.length;
     const a = { bufferView: json.bufferViews.length - 1, componentType: comp, count, type };
     if (extra.normalized) a.normalized = true;
